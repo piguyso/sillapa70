@@ -57,7 +57,7 @@
         @endif
         @if($type === 'activities')
             <x-form.select label="จำนวนผู้ลงทะเบียน" name="teams">
-                @foreach(\App\Services\ParticipantReportService::TEAM_FILTERS as $k => $label)
+                @foreach(\App\Services\ParticipantReportService::teamFilters($level) as $k => $label)
                     <option value="{{ $k }}" @selected(($filters['teams'] ?? '') === $k)>{{ $label }}</option>
                 @endforeach
             </x-form.select>

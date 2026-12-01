@@ -88,7 +88,7 @@ class ResultDashboardService
         $networks = collect();
         if (! $isNetwork) {
             $groups = Schoolgroup::orderBy('id')->get();
-            $schoolsInGroup = School::query()->get(['id', 'school_group'])->groupBy('school_group')->map->count();
+            $schoolsInGroup = School::participating()->get(['id', 'school_group'])->groupBy('school_group')->map->count();
             $networks = $groups->map(function ($g) use ($byNetwork, $blank, $schoolsInGroup) {
                 $r = $byNetwork[$g->id] ?? $blank() + ['schools' => []];
 
@@ -99,7 +99,7 @@ class ResultDashboardService
 
         $teamIds = $teams->pluck('id');
         $people = $peopleModel::query()->whereIn('school', $teamIds)->get(['type']);
-        $schoolTotal = School::query()->when($networkId, fn ($q) => $q->where('school_group', $networkId))->count();
+        $schoolTotal = School::participating()->when($networkId, fn ($q) => $q->where('school_group', $networkId))->count();
 
         return [
             'total' => $total,

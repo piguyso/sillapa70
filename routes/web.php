@@ -164,6 +164,7 @@ Route::get('school-import/template', 'SchoolImportController@template')->middlew
 Route::post('school-import/inspect', 'SchoolImportController@inspect')->middleware(['auth', 'systemadmin'])->name('school.import.inspect');
 Route::post('school-import/purge', 'SchoolImportController@purge')->middleware(['auth', 'systemadmin'])->name('school.import.purge');
 Route::post('school-import/store', 'SchoolImportController@store')->middleware(['auth', 'systemadmin'])->name('school.import.store');
+Route::post('school/{id}/participation','SchoolController@toggleParticipation')->where('id', '[0-9]+')->middleware(['auth', 'systemadmin'])->name('school.participation');
 Route::resource('school','SchoolController')->middleware(['auth', 'systemadmin']);
 Route::resource('schoolgroup','SchoolgroupController')->middleware(['auth', 'systemadmin']);
 Route::resource('activity','ActivityController');

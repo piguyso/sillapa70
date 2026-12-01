@@ -33,7 +33,7 @@ class AddschoolController extends Controller
 
     }
     public function getschool($id){ /// ดึงข้อมูลช่ือโรงเรียนจากคอมโบบ๊อคเครือข่าย
-        $school = School::inNetwork($id)->pluck("school_name","id");
+        $school = School::participating()->inNetwork($id)->pluck("school_name","id");
         return json_encode($school);
 
     }
@@ -96,7 +96,7 @@ class AddschoolController extends Controller
         $activity = $this->authorizeDistrictActivity($request->school_activity);
 
         // โรงเรียนต้องสังกัดเครือข่ายที่ส่งมาจริง (ไม่เชื่อค่าจากฟอร์มอย่างเดียว)
-        if (! School::whereKey((int) $request->school_name)->inNetwork((int) $request->school_schoolgroup)->exists()) {
+        if (! School::participating()->whereKey((int) $request->school_name)->inNetwork((int) $request->school_schoolgroup)->exists()) {
             Session::flash('massage','โรงเรียนที่เลือกไม่ได้สังกัดเครือข่ายนี้ !!');
             return redirect(url()->previous());
         }

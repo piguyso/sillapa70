@@ -25,13 +25,25 @@ class ParticipantReportService
 
     /** @return array<int, array{key:string,label:string,width:int,kind:string}> kind: text|list|num */
     /** ตัวกรองจำนวนทีมที่ลงทะเบียนต่อรายการ (ใช้กับรายงานรายการแข่งขัน) */
-    public const TEAM_FILTERS = [
-        '' => 'เฉพาะที่มีผู้ลงทะเบียน (ค่าเริ่มต้น)',
-        'none' => 'ไม่มีผู้ลงทะเบียน',
-        'lt3' => 'ลงทะเบียนน้อยกว่า 3 ราย (1-2 ราย)',
-        'eq3' => 'ลงทะเบียน 3 ราย',
-        'gt3' => 'ลงทะเบียนมากกว่า 3 ราย',
-    ];
+    /** ตัวเลือกตัวกรอง (คีย์ => ข้อความ) เทียบกับจำนวนตัวแทนเข้ารอบ N: ระดับเครือข่ายใช้ค่าจาก config ระดับเขตพื้นที่ใช้ 3 */
+    public static function teamFilters(string $level): array
+    {
+        $n = self::topN($level);
+        $out = ['' => 'เฉพาะที่มีผู้ลงทะเบียน (ค่าเริ่มต้น)', 'none' => 'ไม่มีผู้ลงทะเบียน'];
+        if ($n > 1) {
+            $out['lt'] = 'ลงทะเบียนน้อยกว่า '.$n.' ทีม ('.($n === 2 ? '1 ทีม' : '1-'.($n - 1).' ทีม').')';
+        }
+        $out['eq'] = 'ลงทะเบียน '.$n.' ทีม';
+        $out['gt'] = 'ลงทะเบียนมากกว่า '.$n.' ทีม';
+
+        return $out;
+    }
+
+    /** คีย์เดิม (lt3/eq3/gt3) จากลิงก์ที่บันทึกไว้ → คีย์ใหม่ */
+    public static function normalizeTeamFilter(?string $key): string
+    {
+        return ['lt3' => 'lt', 'eq3' => 'eq', 'gt3' => 'gt'][$key] ?? (string) $key;
+    }
 
     /** จำนวนอันดับที่นับว่าเข้ารอบ: ระดับเครือข่ายตาม config จำนวนตัวแทน ระดับเขตพื้นที่ใช้อันดับ 1-3 (เกียรติบัตร) */
     public static function topN(string $level): int
@@ -68,7 +80,7 @@ class ParticipantReportService
             $out[] = self::topLabel($level);
         }
         if ($type === 'activities' && ! empty($filters['teams'])) {
-            $out[] = 'จำนวนผู้ลงทะเบียน: '.(self::TEAM_FILTERS[$filters['teams']] ?? $filters['teams']);
+            $out[] = 'จำนวนผู้ลงทะเบียน: '.(self::teamFilters($level)[$filters['teams']] ?? $filters['teams']);
         }
 
         return $out;
@@ -113,6 +125,7 @@ class ParticipantReportService
             $counts = $teams->groupBy('school_activity')->map->count();
             $schoolNames = $teams->groupBy('school_activity')->map(fn ($g) => $g->map(fn ($t) => $t->getschoolname->school_name ?? '-')->sort()->values()->all());
             $mode = (string) ($filters['teams'] ?? '');
+            $n = self::topN($level);
 
             // ฐานเป็นรายการแข่งขันทั้งหมดของงาน เพื่อให้เห็นรายการที่ไม่มีผู้ลงทะเบียนด้วย
             return \App\Activities::query()->with(['getactivitysubject', 'getclass'])
@@ -131,9 +144,9 @@ class ParticipantReportService
                 ])
                 ->filter(fn ($r) => match ($mode) {
                     'none' => $r['teams'] === 0,
-                    'lt3' => $r['teams'] >= 1 && $r['teams'] <= 2,
-                    'eq3' => $r['teams'] === 3,
-                    'gt3' => $r['teams'] > 3,
+                    'lt' => $r['teams'] >= 1 && $r['teams'] < $n,
+                    'eq' => $r['teams'] === $n,
+                    'gt' => $r['teams'] > $n,
                     default => $r['teams'] > 0,
                 })
                 ->sortBy('_sort')->values();

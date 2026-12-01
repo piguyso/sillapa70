@@ -112,7 +112,7 @@ class HomeController extends Controller
     ->groupBy('activity_subject')
     ->pluck('total','activity_subject');
    
-    $schoolgroupcount  = DB::table('school_schoolgroup')->select('schoolgroup_id', DB::raw('count(*) as total'))->groupBy('schoolgroup_id')->pluck('total','schoolgroup_id');
+    $schoolgroupcount  = \App\School::participatingCountsByNetwork();
 
     $branchactivitycount = DB::table('Activities')
     ->select('activity_branch', DB::raw('count(*) as total'))
@@ -290,7 +290,7 @@ public function index2()
     ->groupBy('activity_subject')
     ->pluck('total','activity_subject');
    
-    $schoolgroupcount  = DB::table('school_schoolgroup')->select('schoolgroup_id', DB::raw('count(*) as total'))->groupBy('schoolgroup_id')->pluck('total','schoolgroup_id');
+    $schoolgroupcount  = \App\School::participatingCountsByNetwork();
 
     $branchactivitycount = DB::table('Activities')
     ->select('activity_branch', DB::raw('count(*) as total'))
@@ -450,7 +450,7 @@ public function index2()
     ->groupBy('activity_subject')
     ->pluck('total','activity_subject');
    
-    $schoolgroupcount  = DB::table('school_schoolgroup')->select('schoolgroup_id', DB::raw('count(*) as total'))->groupBy('schoolgroup_id')->pluck('total','schoolgroup_id');
+    $schoolgroupcount  = \App\School::participatingCountsByNetwork();
 
     $schoolgroupactivitycount = DB::table('addschools')
     ->select('school_schoolgroup', DB::raw('count(*) as total'))
@@ -776,7 +776,7 @@ $activityNames = Addschool::select('school_activity')
 
   public function showschool($id){
       $activeYear = active_year();
-      $school = school::inNetwork($id)->paginate(1000);
+      $school = school::participating()->inNetwork($id)->paginate(1000);
       $schoolcount = DB::table('addschools')
       ->select('school_name', DB::raw('count(*) as total'), DB::raw('count(distinct school_activity) as activities'))
       ->where('year', $activeYear)

@@ -36,8 +36,34 @@ class SchoolController extends Controller
         $data = array(
             'data'=>$school,
             'schoolgroup'=>$schoolgroup,
+            'excludedIds'=>school::excludedIds(),
         );
         return view('school.add',$data);
+    }
+
+    /** เปิด/ปิดการเข้าร่วมการแข่งขันของโรงเรียนในครั้งที่เปิดอยู่ (ไม่กระทบครั้งอื่น) */
+    public function toggleParticipation($id)
+    {
+        $eventId = active_event_id();
+        $school = school::findOrFail((int) $id);
+        if (! $eventId) {
+            return redirect('/school')->with('error', 'ไม่พบครั้งการแข่งขันที่เปิดอยู่');
+        }
+
+        $row = \Illuminate\Support\Facades\DB::table('school_event_exclusions')->where('event_id', $eventId)->where('school_id', $school->id);
+        if ($row->exists()) {
+            $row->delete();
+            return redirect('/school')->with('massage', 'เปิดให้ '.$school->school_name.' เข้าร่วมการแข่งขันครั้งนี้แล้ว');
+        }
+
+        $teams = \App\addschool::where('school', $school->id)->count() + \App\addschools_areas::where('school', $school->id)->count();
+        if ($teams > 0) {
+            return redirect('/school')->with('error', 'ปิด '.$school->school_name.' ไม่ได้ เพราะมีทีมลงทะเบียนในครั้งนี้แล้ว '.$teams.' ทีม กรุณาลบทีมก่อน');
+        }
+
+        \Illuminate\Support\Facades\DB::table('school_event_exclusions')->insert(['event_id' => $eventId, 'school_id' => $school->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        return redirect('/school')->with('massage', 'ปิด '.$school->school_name.' ไม่เข้าร่วมการแข่งขันครั้งนี้แล้ว');
     }
 
     /**

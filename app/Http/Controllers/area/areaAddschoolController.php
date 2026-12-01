@@ -41,10 +41,10 @@ class areaAddschoolController extends Controller
 
         //เชคว่าเป็นเครือข่ายหรือโรงเรียนก่อน
         $groupId = $this->registrationGroupId();
-        $school = School::inNetwork($groupId)
+        $school = School::participating()->inNetwork($groupId)
         ->pluck("school_name","id");
         if(Auth::user()->position == 0){
-        $school = School::inNetwork($groupId)
+        $school = School::participating()->inNetwork($groupId)
         ->where('id',Auth::user()->school_id)
         ->pluck("school_name","id");
       /*  $school = School::where('school_group','=',$id)

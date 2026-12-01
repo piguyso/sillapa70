@@ -68,7 +68,7 @@ class ParticipantReportController extends Controller
             'activity' => $request->integer('activity') ?: null,
             'schoolgroup' => $request->integer('schoolgroup') ?: null,
             'top3' => $request->boolean('top3'),
-            'teams' => in_array($request->input('teams'), array_keys(\App\Services\ParticipantReportService::TEAM_FILTERS), true) ? $request->input('teams') : '',
+            'teams' => in_array(Report::normalizeTeamFilter($request->input('teams')), array_keys(Report::teamFilters($level)), true) ? Report::normalizeTeamFilter($request->input('teams')) : '',
         ];
         if ($level === Report::LEVEL_NETWORK) {
             // หน้าเครือข่ายแสดงเฉพาะเครือข่ายใน URL เสมอ (ไม่รับค่าจาก query)

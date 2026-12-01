@@ -129,12 +129,14 @@
                                     <th class="px-6 py-2 text-center w-16">ID</th>
                                     <th class="px-6 py-2">ข้อมูลโรงเรียน</th>
                                     <th class="px-6 py-2">เครือข่ายต้นสังกัด</th>
+                                    <th class="px-6 py-2 text-center">เข้าร่วมครั้งที่ {{ active_event_number() }}</th>
                                     <th class="px-6 py-2 text-center">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody class="text-sm">
                                 @foreach($data as $l)
-                                <tr class="group bg-white hover:bg-emerald-50/30 transition-all border border-gray-100 shadow-sm rounded-2xl">
+                                @php $isOut = in_array($l->id, $excludedIds ?? [], true); @endphp
+                                <tr class="group bg-white hover:bg-emerald-50/30 transition-all border border-gray-100 shadow-sm rounded-2xl {{ $isOut ? 'opacity-60' : '' }}">
                                     <td class="px-6 py-6 text-center font-bold text-gray-300 border-l-4 border-transparent group-hover:border-emerald-500 rounded-l-2xl">
                                         {{$l->id}}
                                     </td>
@@ -161,6 +163,16 @@
                                             {{ $l->schoolgroups->pluck("schoolgroup_name")->implode(", ") ?: optional($l->getschoolgroup)->schoolgroup_name }}
                                         </span>
                                         @if($l->is_expansion)<span class="px-2 py-1 bg-amber-50 text-amber-700 rounded-full text-[10px] font-black border border-amber-100">ขยายโอกาส</span>@endif
+                                    </td>
+                                    <td class="px-6 py-6 text-center">
+                                        <form method="POST" action="{{ route('school.participation', $l->id) }}">
+                                            @csrf
+                                            <button type="submit" role="switch" aria-checked="{{ $isOut ? 'false' : 'true' }}" title="{{ $isOut ? 'ไม่เข้าร่วม (กดเพื่อเปิด)' : 'เข้าร่วม (กดเพื่อปิด)' }}"
+                                                    class="relative inline-flex h-7 w-12 items-center rounded-full transition {{ $isOut ? 'bg-gray-300' : 'bg-emerald-500' }}">
+                                                <span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition {{ $isOut ? 'translate-x-1' : 'translate-x-6' }}"></span>
+                                            </button>
+                                            <div class="mt-1 text-[10px] font-bold {{ $isOut ? 'text-gray-400' : 'text-emerald-600' }}">{{ $isOut ? 'ไม่เข้าร่วม' : 'เข้าร่วม' }}</div>
+                                        </form>
                                     </td>
                                     <td class="px-6 py-6 text-center">
                                         @if(officerchk())

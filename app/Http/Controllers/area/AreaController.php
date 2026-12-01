@@ -104,10 +104,10 @@ if ($rows->isEmpty()) {
 $activityfinish = $rows->pluck('total', 'activity_subject')->toArray();
 
     ////////////////////////
-    $schoolgroupcount  = DB::table('school_schoolgroup')->select('schoolgroup_id', DB::raw('count(*) as total'))->groupBy('schoolgroup_id')->pluck('total','schoolgroup_id');
+    $schoolgroupcount  = \App\School::participatingCountsByNetwork();
 
     // โรงเรียนในเครือข่ายนี้ พร้อมจำนวนทีมที่ลงทะเบียน (แสดงในหน้าแรกระดับเครือข่าย)
-    $networkSchools = school::inNetwork($id)->orderBy('school_name')->get();
+    $networkSchools = school::participating()->inNetwork($id)->orderBy('school_name')->get();
     $networkSchoolTeams = DB::table('addschools_areas')->where('school_schoolgroup', $id)->where('year', $activeYear)
         ->select('school_name', DB::raw('count(distinct school_activity) as total'))->groupBy('school_name')->pluck('total', 'school_name');
     $networkSchoolStudents = DB::table('addstudents_areas')
@@ -309,7 +309,7 @@ $schoolcountactivity = DB::table('addschools_areas')
 
   public function showschool($id){
       $activeYear = active_year();
-      $school = school::inNetwork($id)->paginate(1000);
+      $school = school::participating()->inNetwork($id)->paginate(1000);
       $schoolcount = DB::table('addschools_areas')
       ->select('school_name', DB::raw('count(*) as total'), DB::raw('count(distinct school_activity) as activities'))
         ->where('school_schoolgroup',session('area'))
