@@ -464,6 +464,11 @@
                                             การตั้งค่าระบบ
                                         </a>
 
+                                        <a href="{{ url('area/schoolparticipation')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl transition-all">
+                                            <i class="ri-community-line text-emerald-600 text-lg"></i>
+                                            โรงเรียนที่เข้าร่วม
+                                        </a>
+
                                         <a href="{{ url('area/areauser')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl transition-all">
                                             <i class="ri-user-settings-line text-emerald-600 text-lg"></i> 
                                             จัดการข้อมูลผู้ใช้งาน

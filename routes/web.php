@@ -123,6 +123,8 @@ Route::get('area/showall_print7/{id}','area\AreaController@showall_print7');
 Route::get('area/showall_print8/{id}','area\AreaController@showall_print8');
 
 //จัดการผู้ใช้งาน
+Route::get('area/schoolparticipation','NetworkSchoolParticipationController@index')->middleware(['auth', 'networkadmin', 'schoolgroup.context']);
+Route::post('area/schoolparticipation/{id}','NetworkSchoolParticipationController@toggle')->where('id', '[0-9]+')->middleware(['auth', 'networkadmin', 'schoolgroup.context']);
 Route::get('area/areauser','MyUserController@areauser')->middleware(['auth', 'networkadmin', 'schoolgroup.context']);
 Route::get('area/myuser/{id}/edit','MyUserController@areauseredit')->middleware(['auth', 'networkadmin', 'schoolgroup.context']);
 Route::get('center/myuser/{id}/edit','MyUserController@centeruseredit')->middleware('auth');
