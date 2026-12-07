@@ -14,6 +14,9 @@ use Illuminate\Support\Collection;
  */
 class ParticipantReportService
 {
+    /** จำนวนกรรมการที่คาดว่าต้องใช้ต่อรายการที่มีทีมลงทะเบียน (ใช้ประเมินเท่านั้น) */
+    public const JUDGES_PER_ACTIVITY = 3;
+
     public const LEVEL_DISTRICT = 'district';
     public const LEVEL_NETWORK = 'network';
 
@@ -108,6 +111,9 @@ class ParticipantReportService
         }
         if ($type === 'activities') {
             $cols[] = ['key' => 'teams', 'label' => 'จำนวนทีม', 'width' => 12, 'kind' => 'num'];
+            $cols[] = ['key' => 'students', 'label' => 'นักเรียน', 'width' => 10, 'kind' => 'num'];
+            $cols[] = ['key' => 'teachers', 'label' => 'ครู', 'width' => 8, 'kind' => 'num'];
+            $cols[] = ['key' => 'judges', 'label' => 'กรรมการ', 'width' => 10, 'kind' => 'num'];
             $cols[] = ['key' => 'schools', 'label' => 'โรงเรียนที่ลงทะเบียน', 'width' => 50, 'kind' => 'list'];
         }
 
@@ -126,6 +132,11 @@ class ParticipantReportService
             $schoolNames = $teams->groupBy('school_activity')->map(fn ($g) => $g->map(fn ($t) => $t->getschoolname->school_name ?? '-')->sort()->values()->all());
             $mode = (string) ($filters['teams'] ?? '');
             $n = self::topN($level);
+            $people = $teams->groupBy('school_activity')->map(fn ($g) => $g->flatMap(fn ($t) => $t->getstudentname ?? [])->countBy(fn ($p) => (int) $p->type === 1 ? 'teacher' : 'student'));
+            $judgeQuery = $level === self::LEVEL_NETWORK
+                ? \App\Jows_areas::query()->where('jow_area', (int) ($filters['schoolgroup'] ?? 0))
+                : \App\Jows::query();
+            $judges = $judgeQuery->where('jow_type', 0)->whereNotNull('jow_activity')->get()->groupBy('jow_activity')->map->count();
 
             // ฐานเป็นรายการแข่งขันทั้งหมดของงาน เพื่อให้เห็นรายการที่ไม่มีผู้ลงทะเบียนด้วย
             return \App\Activities::query()->with(['getactivitysubject', 'getclass'])
@@ -138,6 +149,10 @@ class ParticipantReportService
                     'activity' => $activity->activity_name ?? '-',
                     'class' => $activity->getclass?->class_name ?? '-',
                     'teams' => (int) ($counts[$activity->id] ?? 0),
+                    'students' => (int) ($people[$activity->id]['student'] ?? 0),
+                    'teachers' => (int) ($people[$activity->id]['teacher'] ?? 0),
+                    'judges_est' => ((int) ($counts[$activity->id] ?? 0)) > 0 ? self::JUDGES_PER_ACTIVITY : 0,
+                    'judges' => (int) ($judges[$activity->id] ?? 0),
                     'schools' => $schoolNames[$activity->id] ?? [],
                     'activity_id' => (int) $activity->id,
                     '_sort' => sprintf('%08d-%08d', $activity->activity_subject ?? 0, $activity->id),
@@ -166,6 +181,9 @@ class ParticipantReportService
         $with[] = 'getschoolname';
         if ($type !== 'activities') {
             $with[] = 'getschoolgroup';
+        }
+        if ($type === 'activities') {
+            $with['getstudentname'] = fn ($q) => $q->select('id', 'school', 'type');
         }
         if ($type === 'participants') {
             $with['getstudentname'] = fn ($q) => $q->with('getstudenttitle')->orderBy('type')->orderBy('id');

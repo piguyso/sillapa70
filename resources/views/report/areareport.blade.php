@@ -30,6 +30,8 @@
 
 
 
+<div class="no-print" style="margin-bottom:15px"><input type="search" id="rp-search" class="form-control" placeholder="ค้นหากลุ่มสาระ / เครือข่าย..." autocomplete="off"></div>
+
  
     <div class="row">
         <div class="col-md-6">
@@ -161,4 +163,7 @@
     <!-------  end row-------> 
 	
 </div> <!-------  end container-------> 
+<script>
+(function(){var i=document.getElementById('rp-search');if(!i)return;i.addEventListener('input',function(){var q=i.value.trim().toLowerCase();document.querySelectorAll('.panel-body tbody tr').forEach(function(tr){tr.style.display=(!q||tr.textContent.toLowerCase().indexOf(q)>-1)?'':'none';});});})();
+</script>
 @endsection
