@@ -126,6 +126,8 @@
         <input type="hidden" name="_method" value="put">
         <input type="hidden" name="cropped_logo" id="cropped_logo">
         <input type="hidden" name="cropped_qr" id="cropped_qr">
+        <input type="hidden" name="cropped_certificate" id="cropped_certificate">
+        <input type="hidden" name="cropped_judge_certificate" id="cropped_judge_certificate">
         <fieldset {{ $readOnly ? 'disabled' : '' }}>
 
         <!-- Tab Buttons -->
@@ -332,44 +334,153 @@
 
             <!-- Tab 3: Certificate Template -->
             <div id="tab-content-certificate" class="tab-content hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div class="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-gray-100 p-8 space-y-6">
-                        <h2 class="text-xl font-black text-gray-800 flex items-center gap-2 border-b border-gray-50 pb-4 italic uppercase">
-                            <i class="ri-file-shield-2-line text-emerald-500"></i> Certificate template
-                        </h2>
-                        
+                @php
+                    $districtJudgeMode = old('judge_certificate_mode', $l->judge_certificate_mode ?: 'shared');
+                    $districtMainUrl = $l->app_certificate ? get_secure_file_url('upload', $l->app_certificate, $l->app_year) : '';
+                    $districtJudgeUrl = $l->judge_certificate ? get_secure_file_url('upload', $l->judge_certificate, $l->app_year) : '';
+                @endphp
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {{-- การ์ด 1: พื้นหลังเกียรติบัตรหลักระดับเขตพื้นที่ --}}
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-8 flex flex-col justify-between space-y-5">
                         <div class="space-y-4">
-                            <p class="text-slate-500 text-sm">
-                                เลือกอัปโหลดไฟล์ภาพที่จะใช้เป็นพื้นหลังหลักของใบเกียรติบัตร ขนาดที่เหมาะสมและแนะนำคือ 1414 x 1000 พิกเซล (อัตราส่วนขนาดมาตรฐาน A4 แนวนอน) โดยจะต้องเป็นประเภทไฟล์ .jpg หรือ .png เท่านั้น
-                            </p>
-                            
-                            <div class="pt-2">
-                                <a href="{{url('/')}}/printtest" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-2xl font-black text-sm border border-emerald-200 transition-all shadow-sm">
-                                    <i class="ri-eye-line text-lg"></i> ทดสอบพิมพ์เกียรติบัตร (Preview Test)
-                                </a>
+                            <div class="flex items-start justify-between gap-3 border-b border-gray-100 pb-4">
+                                <div>
+                                    <h2 class="text-lg font-black text-gray-800 flex items-center gap-2">
+                                        <i class="ri-file-shield-2-line text-emerald-600"></i> พื้นหลังเกียรติบัตรหลัก (ระดับเขตพื้นที่)
+                                    </h2>
+                                    <p class="text-xs text-slate-500 mt-1">ใช้สำหรับนักเรียน ครูผู้สอน กรรมการดำเนินงาน และกรรมการตัดสิน (กรณีเลือกใช้ร่วมกัน)</p>
+                                </div>
+                                <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold whitespace-nowrap">พื้นหลังหลัก</span>
                             </div>
+
+                            <div class="relative group aspect-[1.414/1] w-full rounded-2xl overflow-hidden bg-slate-100 border-2 border-dashed border-slate-200 flex items-center justify-center">
+                                <img id="img_preview_cert" src="{{ $districtMainUrl }}" class="w-full h-full object-contain {{ $districtMainUrl ? '' : 'hidden' }}" alt="พื้นหลังเกียรติบัตรหลัก">
+                                <div id="cert_empty_placeholder" class="{{ $districtMainUrl ? 'hidden' : '' }} text-center text-slate-400 p-4">
+                                    <i class="ri-image-add-line text-4xl"></i>
+                                    <p class="text-xs font-bold mt-2">ยังไม่ได้เลือกรูปพื้นหลังหลัก</p>
+                                </div>
+                            </div>
+
+                            @if(!$readOnly)
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold text-slate-600">อัปโหลดและครอปพื้นหลังหลัก (JPG, PNG, WebP — แนะนำ A4 แนวนอน)</label>
+                                <input type="file" id="cert_input" accept="image/jpeg,image/png,image/webp" class="ui-file text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 w-full cursor-pointer">
+                                @error('app_certificate')
+                                    <p class="ui-error">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+                            <a href="{{ event_url('printtest', $currentEvent->event_number) }}" target="_blank" class="ui-btn ui-btn-secondary text-xs">
+                                <i class="ri-eye-line"></i> ดูตัวอย่างจริง (ทั่วไป)
+                            </a>
                         </div>
                     </div>
 
-                    <div class="lg:col-span-1 bg-white rounded-3xl shadow-sm border border-gray-100 p-8 space-y-4">
-                        <div class="flex items-center justify-between border-b border-gray-50 pb-4">
-                            <h3 class="text-sm font-black text-gray-800 italic uppercase">Preview / File</h3>
+                    {{-- การ์ด 2: พื้นหลังเกียรติบัตรกรรมการตัดสินระดับเขตพื้นที่ --}}
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-8 flex flex-col justify-between space-y-5">
+                        <div class="space-y-4">
+                            <div class="flex items-start justify-between gap-3 border-b border-gray-100 pb-4">
+                                <div>
+                                    <h2 class="text-lg font-black text-gray-800 flex items-center gap-2">
+                                        <i class="ri-award-line text-emerald-600"></i> พื้นหลังเกียรติบัตรกรรมการตัดสิน (ระดับเขตพื้นที่)
+                                    </h2>
+                                    <p class="text-xs text-slate-500 mt-1">เลือกใช้ร่วมกับพื้นหลังหลัก (ค่าเริ่มต้น) หรือแยกพื้นหลังเฉพาะกรรมการตัดสิน</p>
+                                </div>
+                                <span id="district_judge_mode_badge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap {{ $districtJudgeMode === 'separate' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                    {{ $districtJudgeMode === 'separate' ? 'แยกพื้นหลัง' : 'ใช้ร่วมกัน' }}
+                                </span>
+                            </div>
+
+                            {{-- ตัวเลือกโหมด 2 แบบ --}}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition-all {{ $districtJudgeMode === 'shared' ? 'border-emerald-500 bg-emerald-50/50' : 'border-slate-200 hover:border-slate-300' }}" id="district_mode_card_shared">
+                                    <input type="radio" name="judge_certificate_mode" value="shared" {{ $districtJudgeMode === 'shared' ? 'checked' : '' }} onchange="toggleDistrictJudgeMode('shared')" class="mt-0.5 accent-emerald-600">
+                                    <div class="leading-tight">
+                                        <p class="text-xs font-black text-slate-800">ใช้ร่วมกับพื้นหลังหลัก</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">ค่าเริ่มต้น ใช้รูปเดียวกับเกียรติบัตรหลัก</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition-all {{ $districtJudgeMode === 'separate' ? 'border-emerald-500 bg-emerald-50/50' : 'border-slate-200 hover:border-slate-300' }}" id="district_mode_card_separate">
+                                    <input type="radio" name="judge_certificate_mode" value="separate" {{ $districtJudgeMode === 'separate' ? 'checked' : '' }} onchange="toggleDistrictJudgeMode('separate')" class="mt-0.5 accent-emerald-600">
+                                    <div class="leading-tight">
+                                        <p class="text-xs font-black text-slate-800">ใช้พื้นหลังแยก (กรรมการตัดสิน)</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">อัปโหลดรูปเฉพาะเกียรติบัตรกรรมการตัดสิน</p>
+                                    </div>
+                                </label>
+                            </div>
+
+                            {{-- พื้นที่แสดงผลตามโหมด --}}
+                            <div id="district_judge_shared_box" class="{{ $districtJudgeMode === 'shared' ? '' : 'hidden' }} space-y-2">
+                                <div class="relative aspect-[1.414/1] w-full rounded-2xl overflow-hidden bg-slate-100 border-2 border-dashed border-slate-200 flex items-center justify-center">
+                                    <img id="img_preview_judge_shared" src="{{ $districtMainUrl }}" class="w-full h-full object-contain opacity-90 {{ $districtMainUrl ? '' : 'hidden' }}" alt="ใช้พื้นหลังร่วมกับเกียรติบัตรหลัก">
+                                    <span class="absolute bottom-2 right-2 px-2.5 py-1 bg-slate-900/75 text-white text-[11px] font-bold rounded-lg backdrop-blur-sm">
+                                        กำลังใช้ร่วมกับพื้นหลังหลัก
+                                    </span>
+                                </div>
+                                @if($districtJudgeUrl)
+                                    <p class="text-[11px] text-slate-500"><i class="ri-information-line"></i> ระบบยังคงเก็บรูปพื้นหลังกรรมการตัดสินที่เคยอัปโหลดไว้ สามารถสลับกลับมาใช้ได้ทันที</p>
+                                @endif
+                            </div>
+
+                            <div id="district_judge_separate_box" class="{{ $districtJudgeMode === 'separate' ? '' : 'hidden' }} space-y-3" data-has-existing="{{ $districtJudgeUrl ? '1' : '0' }}">
+                                <div class="relative aspect-[1.414/1] w-full rounded-2xl overflow-hidden bg-slate-100 border-2 border-dashed border-slate-200 flex items-center justify-center">
+                                    <img id="img_preview_judge_cert" src="{{ $districtJudgeUrl }}" class="w-full h-full object-contain {{ $districtJudgeUrl ? '' : 'hidden' }}" alt="พื้นหลังเกียรติบัตรกรรมการตัดสิน">
+                                    <div id="judge_cert_empty_placeholder" class="{{ $districtJudgeUrl ? 'hidden' : '' }} text-center text-slate-400 p-4">
+                                        <i class="ri-image-add-line text-4xl"></i>
+                                        <p class="text-xs font-bold mt-2">กรุณาอัปโหลดรูปพื้นหลังกรรมการตัดสิน</p>
+                                    </div>
+                                </div>
+
+                                @if(!$readOnly)
+                                <div class="space-y-2">
+                                    <label class="block text-xs font-bold text-slate-600">อัปโหลดและครอปพื้นหลังกรรมการตัดสิน (JPG, PNG, WebP)</label>
+                                    <input type="file" id="judge_cert_input" accept="image/jpeg,image/png,image/webp" class="ui-file text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 w-full cursor-pointer">
+                                    @error('judge_certificate')
+                                        <p class="ui-error">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                @endif
+                            </div>
                         </div>
 
-                        <div class="space-y-4">
-                            <div class="relative group aspect-[1.414/1] w-full rounded-2xl overflow-hidden bg-slate-100 border-2 border-dashed border-slate-200 flex items-center justify-center">
-                                <img id="img_preview_cert" src="{{ get_secure_file_url('upload', $l->app_certificate, $l->app_year) }}" class="w-full h-full object-contain">
-                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                    <i class="ri-upload-cloud-2-line text-white text-4xl"></i>
-                                </div>
+                        {{-- กำหนดเลขทะเบียนเกียรติบัตรกรรมการตัดสินเอง (2 ช่อง) --}}
+                        <div class="pt-4 border-t border-slate-100 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-xs font-black text-slate-700 flex items-center gap-1.5">
+                                    <i class="ri-hashtag text-emerald-600"></i> กำหนดเลขทะเบียนเกียรติบัตรกรรมการตัดสิน (ไม่บังคับ — ถ้ากรอกต้องกรอกครบทั้ง 2 ช่อง)
+                                </h3>
+                                <span id="district_judge_num_preview" class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[11px] font-bold"></span>
                             </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <x-form.input
+                                    name="judge_cert_prefix"
+                                    id="district_judge_cert_prefix"
+                                    label="เลขหลัก / คำนำหน้า"
+                                    value="{{ old('judge_cert_prefix', $l->judge_cert_prefix) }}"
+                                    placeholder="เช่น cpn1xslwos"
+                                    oninput="updateJudgeNumberPreview('district_judge_cert_prefix', 'district_judge_cert_start', 'district_judge_num_preview', '{{ $selectedYear }}')"
+                                />
+                                <x-form.input
+                                    name="judge_cert_start"
+                                    id="district_judge_cert_start"
+                                    label="เลขเริ่มต้นสำหรับรัน"
+                                    value="{{ old('judge_cert_start', $l->judge_cert_start) }}"
+                                    placeholder="เช่น 0001"
+                                    inputmode="numeric"
+                                    oninput="this.value=this.value.replace(/[^0-9]/g,''); updateJudgeNumberPreview('district_judge_cert_prefix', 'district_judge_cert_start', 'district_judge_num_preview', '{{ $selectedYear }}')"
+                                />
+                            </div>
+                            <p class="text-[11px] text-slate-400">เว้นว่างทั้ง 2 ช่องหากต้องการใช้เลขอัตโนมัติของระบบ (ระบบจะรันเลขต่อเนื่องไม่ซ้ำกันตามลำดับกรรมการตัดสินทุกคน และเติม /{{ thainumDigit($selectedYear) }} อัตโนมัติ)</p>
+                        </div>
 
-                            <div class="relative">
-                                <input type="file" name="app_certificate" id="cert_input" accept="image/jpeg,image/png,image/webp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="previewCert(event)">
-                                <div class="w-full py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs font-bold text-slate-500 group-hover:bg-slate-100 transition-all">
-                                    <i class="ri-image-edit-line mr-1"></i> คลิกเพื่อเปลี่ยนไฟล์พื้นหลัง (.jpg, .png)
-                                </div>
-                            </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+                            <a href="{{ event_url('printtest?type=judge', $currentEvent->event_number) }}" target="_blank" class="ui-btn ui-btn-secondary text-xs">
+                                <i class="ri-eye-line"></i> ดูตัวอย่างจริง (กรรมการตัดสิน)
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -379,57 +490,88 @@
                 <div class="space-y-6">
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <h3 class="text-2xl font-black text-slate-800 flex items-center gap-2 italic uppercase">
-                            <i class="ri-layout-grid-line text-emerald-500"></i> Area Certificates
+                            <i class="ri-layout-grid-line text-emerald-500"></i> Area Certificates (พื้นหลังเกียรติบัตรระดับเครือข่าย)
                         </h3>
                         <div class="flex items-center gap-3">
                             <span class="text-sm text-slate-500 font-medium">แสดงรูปพื้นหลังของ</span>
                             <span class="px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-sm font-black">
                                 <i class="ri-calendar-line mr-1"></i>ปีการศึกษา {{ $selectedYear }}
                             </span>
-                            <span class="text-xs text-slate-400 italic">เปลี่ยนปีได้จากหัวข้อ "ข้อมูลทั่วไป"</span>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        @forelse($configarea as $m)
-                            <div class="group bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:shadow-emerald-500/5 transition-all
+                        @forelse($configarea->where('schoolgroup', '>', 0) as $m)
+                            @php
+                                $mMode = ($m->judge_certificate_mode ?: 'shared') === 'separate' ? 'separate' : 'shared';
+                                $mMainUrl = $m->app_certificate ? get_secure_file_url('upload', $m->app_certificate, $m->app_year) : '';
+                                $mJudgeUrl = $m->judge_certificate ? get_secure_file_url('upload', $m->judge_certificate, $m->app_year) : '';
+                                $mName = $m->getschoolgroup->schoolgroup_name ?? ('เครือข่าย #' . $m->schoolgroup);
+                            @endphp
+                            <div class="group bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:shadow-emerald-500/5 transition-all flex flex-col justify-between
                                 {{ Auth::user()->position == '5' && Auth::user()->schoolgroup != $m->schoolgroup ? 'opacity-50 pointer-events-none' : '' }}">
-                                <div class="aspect-[1.414/1] bg-slate-50 relative overflow-hidden">
-                                    <img src="{{ get_secure_file_url('upload', $m->app_certificate, $m->app_year) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Certificate">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                    <div class="absolute top-2 right-2">
-                                        <span class="px-2 py-0.5 bg-black/60 text-white text-[10px] font-black rounded-lg backdrop-blur-sm">
-                                            {{ $m->app_year }}
-                                        </span>
+                                <div>
+                                    <div class="aspect-[1.414/1] bg-slate-50 relative overflow-hidden">
+                                        @if($mMainUrl)
+                                            <img src="{{ $mMainUrl }}" class="w-full h-full object-cover" alt="Certificate">
+                                        @else
+                                            <div class="w-full h-full flex items-center justify-center text-slate-300">
+                                                <i class="ri-image-line text-4xl"></i>
+                                            </div>
+                                        @endif
+                                        <div class="absolute top-2 left-2">
+                                            <span class="px-2 py-0.5 text-[10px] font-bold rounded-lg backdrop-blur-sm {{ $mMode === 'separate' ? 'bg-amber-600/90 text-white' : 'bg-slate-900/70 text-white' }}">
+                                                กรรมการตัดสิน: {{ $mMode === 'separate' ? 'แยกพื้นหลัง' : 'ใช้ร่วมกัน' }}
+                                            </span>
+                                        </div>
+                                        <div class="absolute top-2 right-2">
+                                            <span class="px-2 py-0.5 bg-black/60 text-white text-[10px] font-black rounded-lg backdrop-blur-sm">
+                                                {{ $m->app_year }}
+                                            </span>
+                                        </div>
                                     </div>
-                                    {{-- ปุ่ม upload สำหรับ admin หรือ position=5 เฉพาะ schoolgroup ตัวเอง --}}
-                                    @if(!$readOnly && (Auth::user()->position != '5' || Auth::user()->schoolgroup == $m->schoolgroup))
-                                    <label for="cert_area_{{ $m->id }}" class="absolute inset-0 cursor-pointer opacity-0 group-hover:opacity-100 flex items-end justify-center pb-3 transition-opacity z-10">
-                                        <span class="px-3 py-1.5 bg-emerald-500 text-white text-xs font-black rounded-xl shadow-lg flex items-center gap-1">
-                                            <i class="ri-upload-cloud-2-line"></i> เปลี่ยนรูป
-                                        </span>
-                                    </label>
-                                    <input type="file" id="cert_area_{{ $m->id }}"
-                                           class="hidden" accept="image/jpeg,image/png,image/webp"
-                                           onchange="submitAreaCert('{{ event_url('config/' . $m->id, $currentEvent->event_number) }}', this)">
-                                    @endif
+                                    <div class="p-4">
+                                        <p class="font-black text-gray-800 text-sm truncate" title="{{ $mName }}">
+                                            {{ $mName }}
+                                        </p>
+                                        <p class="text-xs text-slate-400 mt-0.5">ปีการศึกษา {{ $m->app_year }}</p>
+                                        @if(Auth::user()->position == '5' && Auth::user()->schoolgroup == $m->schoolgroup)
+                                            <span class="inline-flex items-center gap-1 text-xs text-emerald-600 font-black mt-1">
+                                                <i class="ri-shield-check-line"></i> เครือข่ายของคุณ
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
-                                <div class="p-5">
-                                    <p class="font-black text-gray-700 text-sm truncate uppercase italic tracking-tight">
-                                        {{$m->getschoolgroup->schoolgroup_name ?? 'ADMIN SETTING'}}
-                                    </p>
-                                    <p class="text-xs text-slate-400 mt-1">ปีการศึกษา {{ $m->app_year }}</p>
-                                    @if(Auth::user()->position == '5' && Auth::user()->schoolgroup == $m->schoolgroup)
-                                        <span class="inline-flex items-center gap-1 text-xs text-emerald-600 font-black mt-1">
-                                            <i class="ri-shield-check-line"></i> เครือข่ายของคุณ
-                                        </span>
+                                <div class="px-4 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <a href="{{ event_url('area/printtest/' . $m->schoolgroup, $currentEvent->event_number) }}" target="_blank" title="ดูตัวอย่างเกียรติบัตรทั่วไป" class="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">
+                                            <i class="ri-eye-line"></i>
+                                        </a>
+                                        <a href="{{ event_url('area/printtest/' . $m->schoolgroup . '?type=judge', $currentEvent->event_number) }}" target="_blank" title="ดูตัวอย่างเกียรติบัตรกรรมการตัดสิน" class="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 transition-all">
+                                            <i class="ri-award-line"></i>
+                                        </a>
+                                    </div>
+                                    @if(!$readOnly && (Auth::user()->position != '5' || Auth::user()->schoolgroup == $m->schoolgroup))
+                                    <x-form.button type="button" variant="primary" class="text-xs py-2 px-3 whitespace-nowrap"
+                                        onclick="openAreaCertModal({
+                                            action: '{{ event_url('config/' . $m->id, $currentEvent->event_number) }}',
+                                            name: @js($mName),
+                                            schoolgroup: {{ (int) $m->schoolgroup }},
+                                            year: @js((string) ($m->app_year ?: $selectedYear)),
+                                            mainUrl: @js($mMainUrl),
+                                            judgeUrl: @js($mJudgeUrl),
+                                            judgeMode: @js($mMode),
+                                            judgeCertPrefix: @js($m->judge_cert_prefix ?? ''),
+                                            judgeCertStart: @js($m->judge_cert_start ?? '')
+                                        })">
+                                        <i class="ri-settings-3-line"></i> ตั้งค่า
+                                    </x-form.button>
                                     @endif
                                 </div>
                             </div>
                         @empty
                             <div class="col-span-4 py-12 text-center">
                                 <i class="ri-image-line text-4xl text-slate-300"></i>
-                                <p class="text-gray-400 italic text-sm mt-3">ยังไม่มีข้อมูลเกียรติบัตรสำหรับปีการศึกษา {{ $selectedYear }}</p>
-                                <p class="text-gray-300 text-xs mt-1">อัปโหลดรูปพื้นหลังในแต่ละพื้นที่ด้านบน</p>
+                                <p class="text-gray-400 italic text-sm mt-3">ยังไม่มีข้อมูลเกียรติบัตรระดับเครือข่ายสำหรับปีการศึกษา {{ $selectedYear }}</p>
                             </div>
                         @endforelse
                     </div>
@@ -515,21 +657,132 @@
         </div>
     @endforelse
 
-    <div id="cropModal" class="hidden fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden">
-            <div class="p-6 border-b flex justify-between items-center">
-                <h3 id="crop_title" class="font-black italic uppercase">Crop System Logo</h3>
+    <div id="cropModal" class="hidden fixed inset-0 z-[120] bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl">
+            <div class="p-5 border-b flex flex-wrap justify-between items-center gap-3">
+                <h3 id="crop_title" class="font-black text-slate-800">ครอปรูปภาพ</h3>
+                <div id="crop_ratio_controls" class="hidden flex items-center gap-2">
+                    <button type="button" onclick="setCropAspectRatio(1.4142)" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700">สัดส่วน A4 แนวนอน</button>
+                    <button type="button" onclick="setCropAspectRatio(NaN)" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700">อิสระ</button>
+                </div>
                 <button type="button" onclick="closeCropModal()" class="text-slate-400 hover:text-slate-600"><i class="ri-close-line text-2xl"></i></button>
             </div>
-            <div class="p-6">
-                <div class="max-h-[60vh] overflow-hidden bg-slate-100 rounded-xl">
+            <div class="p-5">
+                <div class="max-h-[62vh] overflow-hidden bg-slate-100 rounded-xl">
                     <img id="crop_image_element" src="" class="max-w-full">
                 </div>
             </div>
-            <div class="p-6 border-t bg-slate-50 flex justify-end gap-3">
-                <button type="button" onclick="closeCropModal()" class="px-6 py-2 font-bold text-slate-500">Cancel</button>
-                <button type="button" id="btn_crop_done" class="px-8 py-2 bg-emerald-600 text-white rounded-xl font-bold">Crop & Use</button>
+            <div class="p-5 border-t bg-slate-50 flex justify-end gap-3">
+                <x-form.button type="button" variant="secondary" onclick="closeCropModal()">ยกเลิก</x-form.button>
+                <x-form.button type="button" variant="primary" id="btn_crop_done">ครอปและใช้งาน</x-form.button>
             </div>
+        </div>
+    </div>
+
+    <!-- Area Certificate Modal -->
+    <div id="areaCertModal" class="hidden fixed inset-0 z-[105] bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-100 my-auto">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <div>
+                    <h3 class="font-black text-lg text-slate-800 flex items-center gap-2">
+                        <i class="ri-award-line text-emerald-600"></i> ตั้งค่าพื้นหลังเกียรติบัตรระดับเครือข่าย
+                    </h3>
+                    <p id="area_cert_modal_name" class="text-xs font-bold text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeAreaCertModal()" class="text-slate-400 hover:text-slate-600"><i class="ri-close-line text-2xl"></i></button>
+            </div>
+
+            <form id="areaCertModalForm" method="POST" action="#" onsubmit="return validateAreaCertModal(event)" class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="cropped_certificate" id="area_cropped_certificate">
+                <input type="hidden" name="cropped_judge_certificate" id="area_cropped_judge_certificate">
+
+                {{-- พื้นหลังหลักของเครือข่าย --}}
+                <div class="space-y-3">
+                    <label class="block text-sm font-black text-slate-800">1. พื้นหลังเกียรติบัตรหลัก (นักเรียน / ครู / กรรมการดำเนินงาน)</label>
+                    <div class="aspect-[1.414/1] bg-slate-100 rounded-2xl border-2 border-dashed border-slate-200 overflow-hidden flex items-center justify-center">
+                        <img id="area_modal_main_preview" src="" class="w-full h-full object-contain hidden" alt="Main Certificate">
+                        <p id="area_modal_main_empty" class="text-xs text-slate-400 font-bold">ยังไม่มีรูปพื้นหลังหลัก</p>
+                    </div>
+                    <input type="file" id="area_cert_input" accept="image/jpeg,image/png,image/webp" class="ui-file text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 w-full cursor-pointer">
+                </div>
+
+                <hr class="border-slate-100">
+
+                {{-- พื้นหลังกรรมการตัดสินของเครือข่าย --}}
+                <div class="space-y-3">
+                    <label class="block text-sm font-black text-slate-800">2. พื้นหลังเกียรติบัตรกรรมการตัดสิน</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer" id="area_mode_card_shared">
+                            <input type="radio" name="judge_certificate_mode" id="area_mode_shared" value="shared" onchange="toggleAreaModalJudgeMode('shared')" class="mt-0.5 accent-emerald-600">
+                            <div class="leading-tight">
+                                <p class="text-xs font-black text-slate-800">ใช้ร่วมกับพื้นหลังเครือข่าย</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">ค่าเริ่มต้น</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer" id="area_mode_card_separate">
+                            <input type="radio" name="judge_certificate_mode" id="area_mode_separate" value="separate" onchange="toggleAreaModalJudgeMode('separate')" class="mt-0.5 accent-emerald-600">
+                            <div class="leading-tight">
+                                <p class="text-xs font-black text-slate-800">ใช้พื้นหลังแยก (กรรมการตัดสิน)</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">อัปโหลดรูปเฉพาะกรรมการตัดสิน</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="area_modal_judge_box" class="hidden space-y-3">
+                        <div class="aspect-[1.414/1] bg-slate-100 rounded-2xl border-2 border-dashed border-slate-200 overflow-hidden flex items-center justify-center">
+                            <img id="area_modal_judge_preview" src="" class="w-full h-full object-contain hidden" alt="Judge Certificate">
+                            <p id="area_modal_judge_empty" class="text-xs text-slate-400 font-bold">กรุณาอัปโหลดรูปพื้นหลังกรรมการตัดสิน</p>
+                        </div>
+                        <input type="file" id="area_judge_cert_input" accept="image/jpeg,image/png,image/webp" class="ui-file text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 w-full cursor-pointer">
+                    </div>
+                    <p id="area_modal_judge_note" class="hidden text-[11px] text-slate-500"><i class="ri-information-line"></i> ระบบยังคงเก็บรูปพื้นหลังกรรมการตัดสินเดิมไว้ สามารถสลับกลับมาใช้ได้ทุกเมื่อ</p>
+                </div>
+
+                <hr class="border-slate-100">
+
+                {{-- เลขทะเบียนเกียรติบัตรกรรมการตัดสินของเครือข่าย (2 ช่อง) --}}
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="block text-sm font-black text-slate-800">3. เลขทะเบียนเกียรติบัตรกรรมการตัดสิน (2 ช่อง)</label>
+                        <span id="area_modal_judge_num_preview" class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[11px] font-bold"></span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <x-form.input
+                            name="judge_cert_prefix"
+                            id="area_modal_judge_cert_prefix"
+                            label="เลขหลัก / คำนำหน้า"
+                            placeholder="เช่น cpn1xslwos"
+                            oninput="updateJudgeNumberPreview('area_modal_judge_cert_prefix', 'area_modal_judge_cert_start', 'area_modal_judge_num_preview', areaModalYear)"
+                        />
+                        <x-form.input
+                            name="judge_cert_start"
+                            id="area_modal_judge_cert_start"
+                            label="เลขเริ่มต้นสำหรับรัน"
+                            placeholder="เช่น 0001"
+                            inputmode="numeric"
+                            oninput="this.value=this.value.replace(/[^0-9]/g,''); updateJudgeNumberPreview('area_modal_judge_cert_prefix', 'area_modal_judge_cert_start', 'area_modal_judge_num_preview', areaModalYear)"
+                        />
+                    </div>
+                    <p class="text-[11px] text-slate-400">หากต้องการใช้เลขทะเบียนเอง ต้องกรอกครบทั้ง 2 ช่อง (เว้นว่างทั้ง 2 ช่องหากต้องการใช้เลขอัตโนมัติของระบบ)</p>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <a id="area_modal_preview_general" href="#" target="_blank" class="ui-btn ui-btn-secondary text-xs">
+                            <i class="ri-eye-line"></i> ตัวอย่างทั่วไป
+                        </a>
+                        <a id="area_modal_preview_judge" href="#" target="_blank" class="ui-btn ui-btn-secondary text-xs">
+                            <i class="ri-award-line"></i> ตัวอย่างกรรมการ
+                        </a>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <x-form.button type="button" variant="secondary" onclick="closeAreaCertModal()">ยกเลิก</x-form.button>
+                        <x-form.button type="submit" variant="primary"><i class="ri-save-3-line"></i> บันทึก</x-form.button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -635,86 +888,255 @@
 
 <script>
     let cropper;
-    let cropTarget = 'logo'; // 'logo' or 'qr'
+    let cropTarget = 'logo'; // 'logo' | 'qr' | 'cert' | 'judge_cert' | 'area_cert' | 'area_judge_cert'
     const logoInput = document.getElementById('logo_input');
     const qrInput = document.getElementById('qr_input');
+    const certInput = document.getElementById('cert_input');
+    const judgeCertInput = document.getElementById('judge_cert_input');
+    const areaCertInput = document.getElementById('area_cert_input');
+    const areaJudgeCertInput = document.getElementById('area_judge_cert_input');
     const cropModal = document.getElementById('cropModal');
     const cropImageElement = document.getElementById('crop_image_element');
     const btnCropDone = document.getElementById('btn_crop_done');
     const cropTitle = document.getElementById('crop_title');
+    const cropRatioControls = document.getElementById('crop_ratio_controls');
+    const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
-    // Handle Logo Selection
-    logoInput.addEventListener('change', function(e) {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            cropTarget = 'logo';
-            if (cropTitle) cropTitle.innerText = "Crop System Logo";
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                cropImageElement.src = event.target.result;
-                cropModal.classList.remove('hidden');
-                if (cropper) cropper.destroy();
-                cropper = new Cropper(cropImageElement, {
-                    aspectRatio: NaN, // crop อิสระ ไม่บังคับสัดส่วน
-                    viewMode: 2,
-                });
-            };
-            reader.readAsDataURL(files[0]);
+    function openImageCropper(file, target, title, defaultAspectRatio) {
+        if (!file) return;
+        if (!ALLOWED_IMAGE_MIMES.includes(file.type)) {
+            appAlert('รองรับเฉพาะไฟล์รูป JPG, PNG และ WebP เท่านั้น ไม่รองรับ GIF', { title: 'ชนิดไฟล์ไม่ถูกต้อง' });
+            return;
         }
-    });
+        cropTarget = target;
+        if (cropTitle) cropTitle.innerText = title;
+        if (cropRatioControls) {
+            const isCert = ['cert', 'judge_cert', 'area_cert', 'area_judge_cert'].includes(target);
+            cropRatioControls.classList.toggle('hidden', !isCert);
+        }
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            cropImageElement.src = event.target.result;
+            cropModal.classList.remove('hidden');
+            if (cropper) cropper.destroy();
+            cropper = new Cropper(cropImageElement, {
+                aspectRatio: defaultAspectRatio,
+                viewMode: 1,
+                autoCropArea: 1,
+            });
+        };
+        reader.readAsDataURL(file);
+    }
 
-    // Handle QR Selection
+    function setCropAspectRatio(ratio) {
+        if (cropper) {
+            cropper.setAspectRatio(ratio);
+        }
+    }
+
+    if (logoInput) {
+        logoInput.addEventListener('change', (e) => openImageCropper(e.target.files[0], 'logo', 'ครอปโลโก้ระบบ', NaN));
+    }
     if (qrInput) {
-        qrInput.addEventListener('change', function(e) {
-            const files = e.target.files;
-            if (files && files.length > 0) {
-                cropTarget = 'qr';
-                if (cropTitle) cropTitle.innerText = "Crop QR Code";
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    cropImageElement.src = event.target.result;
-                    cropModal.classList.remove('hidden');
-                    if (cropper) cropper.destroy();
-                    cropper = new Cropper(cropImageElement, {
-                        aspectRatio: NaN, // crop อิสระ ไม่บังคับสัดส่วน
-                        viewMode: 2,
-                    });
-                };
-                reader.readAsDataURL(files[0]);
-            }
-        });
+        qrInput.addEventListener('change', (e) => openImageCropper(e.target.files[0], 'qr', 'ครอป QR Code แบบสอบถาม', NaN));
+    }
+    if (certInput) {
+        certInput.addEventListener('change', (e) => openImageCropper(e.target.files[0], 'cert', 'ครอปพื้นหลังเกียรติบัตรหลัก (A4 แนวนอน)', 1.4142));
+    }
+    if (judgeCertInput) {
+        judgeCertInput.addEventListener('change', (e) => openImageCropper(e.target.files[0], 'judge_cert', 'ครอปพื้นหลังเกียรติบัตรกรรมการตัดสิน (A4 แนวนอน)', 1.4142));
+    }
+    if (areaCertInput) {
+        areaCertInput.addEventListener('change', (e) => openImageCropper(e.target.files[0], 'area_cert', 'ครอปพื้นหลังเกียรติบัตรหลักเครือข่าย (A4 แนวนอน)', 1.4142));
+    }
+    if (areaJudgeCertInput) {
+        areaJudgeCertInput.addEventListener('change', (e) => openImageCropper(e.target.files[0], 'area_judge_cert', 'ครอปพื้นหลังกรรมการตัดสินเครือข่าย (A4 แนวนอน)', 1.4142));
     }
 
     btnCropDone.addEventListener('click', function() {
+        const isCert = ['cert', 'judge_cert', 'area_cert', 'area_judge_cert'].includes(cropTarget);
         const canvas = cropper.getCroppedCanvas({
-            maxWidth: 1024,
-            maxHeight: 1024,
-            imageSmoothingQuality: "high"
+            maxWidth: isCert ? 2400 : 1024,
+            maxHeight: isCert ? 2400 : 1024,
+            imageSmoothingQuality: 'high'
         });
-        const base64data = canvas.toDataURL('image/webp', 0.82);
+        const base64data = canvas.toDataURL('image/webp', isCert ? 0.88 : 0.82);
+
         if (cropTarget === 'logo') {
             document.getElementById('img_preview_logo').src = base64data;
             document.getElementById('cropped_logo').value = base64data;
         } else if (cropTarget === 'qr') {
             document.getElementById('img_preview_qr').src = base64data;
             document.getElementById('cropped_qr').value = base64data;
+        } else if (cropTarget === 'cert') {
+            const img = document.getElementById('img_preview_cert');
+            img.src = base64data;
+            img.classList.remove('hidden');
+            document.getElementById('cert_empty_placeholder')?.classList.add('hidden');
+            const sharedImg = document.getElementById('img_preview_judge_shared');
+            if (sharedImg) { sharedImg.src = base64data; sharedImg.classList.remove('hidden'); }
+            document.getElementById('cropped_certificate').value = base64data;
+        } else if (cropTarget === 'judge_cert') {
+            const img = document.getElementById('img_preview_judge_cert');
+            img.src = base64data;
+            img.classList.remove('hidden');
+            document.getElementById('judge_cert_empty_placeholder')?.classList.add('hidden');
+            document.getElementById('cropped_judge_certificate').value = base64data;
+        } else if (cropTarget === 'area_cert') {
+            const img = document.getElementById('area_modal_main_preview');
+            img.src = base64data;
+            img.classList.remove('hidden');
+            document.getElementById('area_modal_main_empty')?.classList.add('hidden');
+            document.getElementById('area_cropped_certificate').value = base64data;
+        } else if (cropTarget === 'area_judge_cert') {
+            const img = document.getElementById('area_modal_judge_preview');
+            img.src = base64data;
+            img.classList.remove('hidden');
+            document.getElementById('area_modal_judge_empty')?.classList.add('hidden');
+            document.getElementById('area_cropped_judge_certificate').value = base64data;
         }
         closeCropModal();
     });
 
     function closeCropModal() {
         cropModal.classList.add('hidden');
-        logoInput.value = "";
-        if (qrInput) qrInput.value = "";
+        [logoInput, qrInput, certInput, judgeCertInput, areaCertInput, areaJudgeCertInput].forEach((el) => {
+            if (el) el.value = '';
+        });
     }
 
-    function previewCert(event) {
-        const reader = new FileReader();
-        reader.onload = function() {
-            const output = document.getElementById('img_preview_cert');
-            output.src = reader.result;
+    function toggleDistrictJudgeMode(mode) {
+        const sharedBox = document.getElementById('district_judge_shared_box');
+        const separateBox = document.getElementById('district_judge_separate_box');
+        const badge = document.getElementById('district_judge_mode_badge');
+        const cardShared = document.getElementById('district_mode_card_shared');
+        const cardSeparate = document.getElementById('district_mode_card_separate');
+
+        const isSeparate = mode === 'separate';
+        sharedBox?.classList.toggle('hidden', isSeparate);
+        separateBox?.classList.toggle('hidden', !isSeparate);
+        if (badge) {
+            badge.innerText = isSeparate ? 'แยกพื้นหลัง' : 'ใช้ร่วมกัน';
+            badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ' +
+                (isSeparate ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200');
         }
-        reader.readAsDataURL(event.target.files[0]);
+        if (cardShared && cardSeparate) {
+            cardShared.classList.toggle('border-emerald-500', !isSeparate);
+            cardShared.classList.toggle('bg-emerald-50/50', !isSeparate);
+            cardSeparate.classList.toggle('border-emerald-500', isSeparate);
+            cardSeparate.classList.toggle('bg-emerald-50/50', isSeparate);
+        }
+    }
+
+    let areaModalHasExistingJudge = false;
+    let areaModalYear = @json((string) $selectedYear);
+
+    function toThaiDigitsJs(str) {
+        const thai = ['๐','๑','๒','๓','๔','๕','๖','๗','๘','๙'];
+        return String(str).replace(/[0-9]/g, (d) => thai[Number(d)]);
+    }
+
+    function updateJudgeNumberPreview(prefixId, startId, previewId, yearStr) {
+        const prefix = (document.getElementById(prefixId)?.value || '').trim();
+        const start = (document.getElementById(startId)?.value || '').trim();
+        const previewEl = document.getElementById(previewId);
+        if (!previewEl) return;
+        const thaiYear = toThaiDigitsJs(yearStr || '{{ $selectedYear }}');
+        if (prefix && start) {
+            previewEl.innerText = `ตัวอย่าง: เลขที่ ${prefix}-${toThaiDigitsJs(start)}/${thaiYear}`;
+            previewEl.className = 'px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold';
+        } else if (prefix || start) {
+            previewEl.innerText = 'กรุณากรอกให้ครบทั้ง 2 ช่อง';
+            previewEl.className = 'px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[11px] font-bold';
+        } else {
+            previewEl.innerText = `ใช้เลขอัตโนมัติ (เลขที่ ๐๒-.../${thaiYear})`;
+            previewEl.className = 'px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg text-[11px] font-bold';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        updateJudgeNumberPreview('district_judge_cert_prefix', 'district_judge_cert_start', 'district_judge_num_preview', '{{ $selectedYear }}');
+    });
+
+    function openAreaCertModal(cfg) {
+        const modal = document.getElementById('areaCertModal');
+        const form = document.getElementById('areaCertModalForm');
+        form.action = cfg.action;
+        areaModalYear = cfg.year || @json((string) $selectedYear);
+        document.getElementById('area_cert_modal_name').innerText = cfg.name;
+        document.getElementById('area_cropped_certificate').value = '';
+        document.getElementById('area_cropped_judge_certificate').value = '';
+        document.getElementById('area_modal_judge_cert_prefix').value = cfg.judgeCertPrefix || '';
+        document.getElementById('area_modal_judge_cert_start').value = cfg.judgeCertStart || '';
+        updateJudgeNumberPreview('area_modal_judge_cert_prefix', 'area_modal_judge_cert_start', 'area_modal_judge_num_preview', areaModalYear);
+
+        const mainPreview = document.getElementById('area_modal_main_preview');
+        const mainEmpty = document.getElementById('area_modal_main_empty');
+        if (cfg.mainUrl) {
+            mainPreview.src = cfg.mainUrl;
+            mainPreview.classList.remove('hidden');
+            mainEmpty.classList.add('hidden');
+        } else {
+            mainPreview.src = '';
+            mainPreview.classList.add('hidden');
+            mainEmpty.classList.remove('hidden');
+        }
+
+        const judgePreview = document.getElementById('area_modal_judge_preview');
+        const judgeEmpty = document.getElementById('area_modal_judge_empty');
+        areaModalHasExistingJudge = Boolean(cfg.judgeUrl);
+        if (cfg.judgeUrl) {
+            judgePreview.src = cfg.judgeUrl;
+            judgePreview.classList.remove('hidden');
+            judgeEmpty.classList.add('hidden');
+        } else {
+            judgePreview.src = '';
+            judgePreview.classList.add('hidden');
+            judgeEmpty.classList.remove('hidden');
+        }
+
+        const basePreviewUrl = @json(event_url('area/printtest', $currentEvent->event_number)) + '/' + cfg.schoolgroup;
+        document.getElementById('area_modal_preview_general').href = basePreviewUrl;
+        document.getElementById('area_modal_preview_judge').href = basePreviewUrl + '?type=judge';
+
+        const mode = cfg.judgeMode === 'separate' ? 'separate' : 'shared';
+        document.getElementById('area_mode_shared').checked = (mode === 'shared');
+        document.getElementById('area_mode_separate').checked = (mode === 'separate');
+        toggleAreaModalJudgeMode(mode);
+
+        modal.classList.remove('hidden');
+    }
+
+    function toggleAreaModalJudgeMode(mode) {
+        const isSeparate = mode === 'separate';
+        document.getElementById('area_modal_judge_box')?.classList.toggle('hidden', !isSeparate);
+        document.getElementById('area_modal_judge_note')?.classList.toggle('hidden', isSeparate || !areaModalHasExistingJudge);
+        document.getElementById('area_mode_card_shared')?.classList.toggle('border-emerald-500', !isSeparate);
+        document.getElementById('area_mode_card_shared')?.classList.toggle('bg-emerald-50/50', !isSeparate);
+        document.getElementById('area_mode_card_separate')?.classList.toggle('border-emerald-500', isSeparate);
+        document.getElementById('area_mode_card_separate')?.classList.toggle('bg-emerald-50/50', isSeparate);
+    }
+
+    function closeAreaCertModal() {
+        document.getElementById('areaCertModal')?.classList.add('hidden');
+    }
+
+    function validateAreaCertModal(e) {
+        const isSeparate = document.getElementById('area_mode_separate')?.checked;
+        const croppedJudge = document.getElementById('area_cropped_judge_certificate')?.value;
+        if (isSeparate && !areaModalHasExistingJudge && !croppedJudge) {
+            e.preventDefault();
+            appAlert('กรุณาอัปโหลดรูปพื้นหลังเกียรติบัตรกรรมการตัดสินก่อนเลือกโหมดแยกพื้นหลัง', { title: 'ข้อมูลไม่ครบ' });
+            return false;
+        }
+        const prefix = (document.getElementById('area_modal_judge_cert_prefix')?.value || '').trim();
+        const start = (document.getElementById('area_modal_judge_cert_start')?.value || '').trim();
+        if ((prefix && !start) || (!prefix && start)) {
+            e.preventDefault();
+            appAlert('กรุณากรอกเลขหลัก (คำนำหน้า) และเลขเริ่มต้นสำหรับรันให้ครบทั้ง 2 ช่อง (หรือเว้นว่างทั้ง 2 ช่องเพื่อใช้เลขอัตโนมัติ)', { title: 'ข้อมูลไม่ครบ' });
+            return false;
+        }
+        return true;
     }
 
     // --- Year Modal Controls ---
@@ -917,6 +1339,25 @@
                 switchTab('general');
                 appYear.focus();
             });
+            return;
+        }
+
+        const judgeModeEl = form.querySelector('input[name="judge_certificate_mode"]:checked');
+        if (judgeModeEl && judgeModeEl.value === 'separate') {
+            const hasExisting = document.getElementById('district_judge_separate_box')?.dataset.hasExisting === '1';
+            const hasCropped = Boolean(document.getElementById('cropped_judge_certificate')?.value);
+            if (!hasExisting && !hasCropped) {
+                appAlert('กรุณาอัปโหลดรูปพื้นหลังเกียรติบัตรกรรมการตัดสินก่อนเลือกโหมดแยกพื้นหลัง', { title: 'ข้อมูลไม่ครบ' });
+                switchTab('certificate');
+                return;
+            }
+        }
+
+        const judgePrefix = (document.getElementById('district_judge_cert_prefix')?.value || '').trim();
+        const judgeStart = (document.getElementById('district_judge_cert_start')?.value || '').trim();
+        if ((judgePrefix && !judgeStart) || (!judgePrefix && judgeStart)) {
+            appAlert('กรุณากรอกเลขหลัก (คำนำหน้า) และเลขเริ่มต้นสำหรับรันของเกียรติบัตรกรรมการตัดสินให้ครบทั้ง 2 ช่อง', { title: 'ข้อมูลไม่ครบ' });
+            switchTab('certificate');
             return;
         }
 

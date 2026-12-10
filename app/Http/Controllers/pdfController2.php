@@ -35,7 +35,7 @@ public function printPDF(request $request){
     // $addteacher = addstudent::where('school','=',$id)->where('type','=','1')->paginate(20);
      $addstudent = addstudent::where('school','=',$id)->paginate(65);
      $cerfiticatechk = Systemactives::where('systemname','=','certificate')->paginate(10);
-     $year = Years::whereKey(1)->get();
+     $year = active_year();
     // dd($addschool[0]->getactivityname->activity_name);
      //dd(count($addstudent));
    $pic = Configs::all();
@@ -55,10 +55,9 @@ public function printPDF(request $request){
    for($i=0;$i< count($addstudent);$i++) {
                $pdf::AddPage('L','A4');
              
-              // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+              $imagePath = \App\Services\CertificateText::resolveBackgroundPath(0, 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -88,7 +87,7 @@ if (file_exists($imagePath)) {
                $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                $pdf::SetFont('fonts/THSarabun.ttf','',20);
                
-               $pdf::Cell(0, 0,certificate_text(\App\Services\CertificateText::number('๐๑', $addschool[0], $year[0]->years)), 0, 1, 'R', 0, '', 1);
+               \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::number('๐๑', $addschool[0], $year));
                $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
                $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -160,7 +159,7 @@ public function printstudent($id){
    $addstudent = addstudent::where('activity','=',$id)->paginate(65);
    $addschool = addschool::where('id','=',$addstudent[0]->school)->get();
    $cerfiticatechk = Systemactives::where('systemname','=','certificate')->paginate(10);
-   $year = Years::whereKey(1)->get();
+   $year = active_year();
   // dd($addschool[0]->getactivityname->activity_name);
    //dd(count($addstudent));
    $pic = Configs::all();
@@ -201,10 +200,9 @@ public function printstudent($id){
               for($i=0;$i< count($addstudent);$i++) {
                 $pdf::AddPage('L','A4');
                           
-               // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+               $imagePath = \App\Services\CertificateText::resolveBackgroundPath(0, 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -234,7 +232,7 @@ if (file_exists($imagePath)) {
                 $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                 $pdf::SetFont('fonts/THSarabun.ttf','',20);
                 
-                $pdf::Cell(0, 0,certificate_text('เลขที่ -๐๑-'.thainumDigit($addschool[0]->school_activity.$addschool[0]->school_name.$addschool[0]->id).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+                \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ -๐๑-'.thainumDigit($addschool[0]->school_activity.$addschool[0]->school_name.$addschool[0]->id).'/'.thainumDigit($year));
                 $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
                 $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                 $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -14,16 +15,51 @@ class ImageUploadService
         string $prefix,
         ?string $oldFile = null,
         int $maxDimension = 1200,
+        int $quality = 82,
     ): string {
         if (! preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+\/=\s]+)$/i', $dataUri, $matches)) {
             throw ValidationException::withMessages(['image' => 'รองรับเฉพาะรูป JPG, PNG และ WebP เท่านั้น ไม่รองรับ GIF']);
         }
 
         $binary = base64_decode(str_replace(' ', '+', $matches[2]), true);
-        if ($binary === false || strlen($binary) > 10 * 1024 * 1024) {
-            throw ValidationException::withMessages(['image' => 'ไฟล์รูปไม่ถูกต้องหรือมีขนาดเกิน 10 MB']);
+        if ($binary === false || strlen($binary) > 12 * 1024 * 1024) {
+            throw ValidationException::withMessages(['image' => 'ไฟล์รูปไม่ถูกต้องหรือมีขนาดเกิน 12 MB']);
         }
 
+        return $this->convertBinaryToWebp($binary, $folder, $year, $prefix, $oldFile, $maxDimension, $quality);
+    }
+
+    public function storeUploadedWebp(
+        UploadedFile $file,
+        string $folder,
+        string $year,
+        string $prefix,
+        ?string $oldFile = null,
+        int $maxDimension = 2400,
+        int $quality = 88,
+    ): string {
+        $mime = strtolower((string) $file->getMimeType());
+        if (! in_array($mime, ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'], true)) {
+            throw ValidationException::withMessages(['image' => 'รองรับเฉพาะรูป JPG, PNG และ WebP เท่านั้น ไม่รองรับ GIF']);
+        }
+
+        $binary = @file_get_contents($file->getRealPath());
+        if ($binary === false || strlen($binary) > 12 * 1024 * 1024) {
+            throw ValidationException::withMessages(['image' => 'ไฟล์รูปไม่ถูกต้องหรือมีขนาดเกิน 12 MB']);
+        }
+
+        return $this->convertBinaryToWebp($binary, $folder, $year, $prefix, $oldFile, $maxDimension, $quality);
+    }
+
+    private function convertBinaryToWebp(
+        string $binary,
+        string $folder,
+        string $year,
+        string $prefix,
+        ?string $oldFile,
+        int $maxDimension,
+        int $quality,
+    ): string {
         $source = @imagecreatefromstring($binary);
         if (! $source) {
             throw ValidationException::withMessages(['image' => 'ไม่สามารถอ่านไฟล์รูปได้']);
@@ -42,7 +78,7 @@ class ImageUploadService
         imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
         ob_start();
-        imagewebp($target, null, 82);
+        imagewebp($target, null, $quality);
         $webp = ob_get_clean();
         imagedestroy($source);
         imagedestroy($target);

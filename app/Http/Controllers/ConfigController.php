@@ -50,6 +50,10 @@ class ConfigController extends Controller
                 $newConfig->network_label = $latestConfig->network_label;
                 $newConfig->representative_count = $latestConfig->representative_count;
                 $newConfig->app_certificate = $latestConfig->app_certificate;
+                $newConfig->judge_certificate_mode = $latestConfig->judge_certificate_mode ?: 'shared';
+                $newConfig->judge_certificate = $latestConfig->judge_certificate;
+                $newConfig->judge_cert_prefix = $latestConfig->judge_cert_prefix;
+                $newConfig->judge_cert_start = $latestConfig->judge_cert_start;
                 $newConfig->app_logo = $latestConfig->app_logo;
                 $newConfig->link_criteria = $latestConfig->link_criteria;
                 $newConfig->link_ai = $latestConfig->link_ai;
@@ -88,6 +92,10 @@ class ConfigController extends Controller
                     $clone->app_area = $src->app_area;
                     $clone->network_label = $src->network_label;
                     $clone->app_certificate = $src->app_certificate; // รูปพื้นหลังเดิม (จนกว่าจะ upload ใหม่)
+                    $clone->judge_certificate_mode = $src->judge_certificate_mode ?: 'shared';
+                    $clone->judge_certificate = $src->judge_certificate;
+                    $clone->judge_cert_prefix = $src->judge_cert_prefix;
+                    $clone->judge_cert_start = $src->judge_cert_start;
                     $clone->app_logo = $src->app_logo;
                     $clone->link_criteria = $src->link_criteria;
                     $clone->link_ai = $src->link_ai;
@@ -500,9 +508,14 @@ class ConfigController extends Controller
      */
     public function update(Request $request, $id)
     {
-       // dd($request);
         $this->validate($request,[
             'app_certificate' => 'nullable|mimes:JPG,jpg,jpeg,png,webp|max:12048',
+            'cropped_certificate' => 'nullable|string',
+            'judge_certificate_mode' => 'nullable|in:shared,separate',
+            'judge_certificate' => 'nullable|mimes:JPG,jpg,jpeg,png,webp|max:12048',
+            'cropped_judge_certificate' => 'nullable|string',
+            'judge_cert_prefix' => 'nullable|string|max:80',
+            'judge_cert_start' => ['nullable', 'regex:/^[0-9]{1,10}$/'],
             'app_year' => 'nullable|integer|digits:4',
             'app_name' => 'nullable|string|max:255',
             'app_group' => 'nullable|string|max:255',
@@ -512,28 +525,22 @@ class ConfigController extends Controller
             'link_criteria' => 'nullable|url|max:2048',
             'link_ai' => 'nullable|url|max:2048',
             'link_survey' => 'nullable|url|max:2048',
-           
         ]);
 
         $user = Auth::user();
 
-        // position=5 (เครือข่ายสถานศึกษา) — แก้ได้เฉพาะ app_certificate ของ schoolgroup ตัวเอง
+        // position=5 (เครือข่ายสถานศึกษา) — แก้ได้เฉพาะการตั้งค่าเกียรติบัตรของ schoolgroup ตัวเอง
         if ($user->position == '5') {
             $Configs = Configs::where('schoolgroup', $user->schoolgroup)
                               ->where('event_id', active_event_id())
                               ->where('id', $id)
                               ->firstOrFail();
-            $storageYear = $Configs->app_year ?: active_year();
+            $storageYear = (string) ($Configs->app_year ?: active_year());
 
-            $fileupload = $request->file('app_certificate');
-            if ($fileupload) {
-                $fileupload_filename = safe_upload_filename($fileupload, false);
-                $fileupload->storeAs(storage_year_path('upload', '', $storageYear), $fileupload_filename, 'public');
-                $Configs->app_certificate = $fileupload_filename;
-                $Configs->save();
-            }
+            $this->applyCertificateSettings($request, $Configs, $storageYear);
+            $Configs->save();
 
-            Session::flash('massage', 'อัปเดตรูปพื้นหลังเกียรติบัตรเรียบร้อย!');
+            Session::flash('massage', 'อัปเดตการตั้งค่าพื้นหลังเกียรติบัตรเรียบร้อย!');
             return redirect()->back();
         }
 
@@ -546,19 +553,13 @@ class ConfigController extends Controller
                 ->where('id', $id)
                 ->firstOrFail();
         }
-        $storageYear = $Configs->app_year ?: active_year();
+        $storageYear = (string) ($Configs->app_year ?: active_year());
 
-        $fileupload = $request->file('app_certificate');
-        if($fileupload){
-            $fileupload_filename = safe_upload_filename($fileupload, false);
-            $fileupload->storeAs(storage_year_path('upload', '', $storageYear), $fileupload_filename, 'public');
-        }else{
-            $fileupload_filename='';
-        }
+        $this->applyCertificateSettings($request, $Configs, $storageYear);
 
         if ($request->filled('cropped_logo')) {
             $imageName = app(ImageUploadService::class)->storeBase64Webp(
-                $request->cropped_logo, 'upload', (string) $storageYear, 'logo', $Configs->app_logo, 1200
+                $request->cropped_logo, 'upload', $storageYear, 'logo', $Configs->app_logo, 1200
             );
         }else{
             $imageName = "";
@@ -566,7 +567,7 @@ class ConfigController extends Controller
 
         if ($request->filled('cropped_qr')) {
             $imageQrName = app(ImageUploadService::class)->storeBase64Webp(
-                $request->cropped_qr, 'upload', (string) $storageYear, 'qr', $Configs->survey_qr, 1200
+                $request->cropped_qr, 'upload', $storageYear, 'qr', $Configs->survey_qr, 1200
             );
         }else{
             $imageQrName = "";
@@ -616,9 +617,6 @@ class ConfigController extends Controller
             $Configs->link_survey = $request->link_survey;
         }
 
-        if($fileupload_filename != ""){
-            $Configs->app_certificate = $fileupload_filename;
-        }
         if($imageQrName != ""){
             $Configs->survey_qr = $imageQrName;
         }
@@ -627,36 +625,94 @@ class ConfigController extends Controller
             $Configs->app_logo = $imageName;
         }
 
-   
         $Configs->save();
 
-        if ($Configs->event_id) {
-            $event = Event::find($Configs->event_id);
-            if ($event) {
-                if ($request->filled('app_year')) {
-                    $event->academic_year = $request->app_year;
-                    Configs::where('event_id', $event->id)->update(['app_year' => $request->app_year]);
+        if ((int) $Configs->schoolgroup === 0) {
+            if ($Configs->event_id) {
+                $event = Event::find($Configs->event_id);
+                if ($event) {
+                    if ($request->filled('app_year')) {
+                        $event->academic_year = $request->app_year;
+                        Configs::where('event_id', $event->id)->update(['app_year' => $request->app_year]);
+                    }
+                    if ($request->filled('app_name')) {
+                        $event->name = $request->app_name;
+                    }
+                    $event->save();
                 }
-                if ($request->filled('app_name')) {
-                    $event->name = $request->app_name;
-                }
-                $event->save();
             }
+
+            session([
+                'app_name'  => $Configs->app_name,
+                'app_group' => $Configs->app_group,
+                'app_area'  => $Configs->app_area,
+                'app_year'  => $Configs->app_year,
+                'year'      => $Configs->app_year,
+                'theme_primary' => $Configs->theme_primary,
+                'theme_secondary' => $Configs->theme_secondary,
+            ]);
+            session()->forget('manual_year');
         }
-        
-        session([
-            'app_name'  => $Configs->app_name,
-            'app_group' => $Configs->app_group,
-            'app_area'  => $Configs->app_area,
-            'app_year'  => $Configs->app_year,
-            'year'      => $Configs->app_year,
-            'theme_primary' => $Configs->theme_primary,
-            'theme_secondary' => $Configs->theme_secondary,
-        ]);
-        session()->forget('manual_year');
 
         Session::flash('massage', 'บันทึกการตั้งค่าเรียบร้อยแล้ว');
         return redirect(event_url('config', active_event_number()));
+    }
+
+    private function applyCertificateSettings(Request $request, Configs $config, string $storageYear): void
+    {
+        $imageService = app(ImageUploadService::class);
+        $prefixSuffix = (int) $config->schoolgroup > 0 ? 'sg'.$config->schoolgroup : 'district';
+        $isSharedByOtherConfig = fn (?string $file): bool => ! empty($file) && Configs::where('id', '!=', $config->id)
+            ->where(function ($q) use ($file) {
+                $q->where('app_certificate', $file)->orWhere('judge_certificate', $file);
+            })->exists();
+
+        $oldGeneral = $isSharedByOtherConfig($config->app_certificate) ? null : $config->app_certificate;
+        if ($request->filled('cropped_certificate')) {
+            $config->app_certificate = $imageService->storeBase64Webp(
+                $request->cropped_certificate, 'upload', $storageYear, 'cert_'.$prefixSuffix, $oldGeneral, 2400, 88
+            );
+        } elseif ($request->hasFile('app_certificate')) {
+            $config->app_certificate = $imageService->storeUploadedWebp(
+                $request->file('app_certificate'), 'upload', $storageYear, 'cert_'.$prefixSuffix, $oldGeneral, 2400, 88
+            );
+        }
+
+        $oldJudge = $isSharedByOtherConfig($config->judge_certificate) ? null : $config->judge_certificate;
+        if ($request->filled('cropped_judge_certificate')) {
+            $config->judge_certificate = $imageService->storeBase64Webp(
+                $request->cropped_judge_certificate, 'upload', $storageYear, 'judge_cert_'.$prefixSuffix, $oldJudge, 2400, 88
+            );
+        } elseif ($request->hasFile('judge_certificate')) {
+            $config->judge_certificate = $imageService->storeUploadedWebp(
+                $request->file('judge_certificate'), 'upload', $storageYear, 'judge_cert_'.$prefixSuffix, $oldJudge, 2400, 88
+            );
+        }
+
+        if ($request->has('judge_certificate_mode')) {
+            $mode = $request->input('judge_certificate_mode') === 'separate' ? 'separate' : 'shared';
+            if ($mode === 'separate' && empty($config->judge_certificate)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'judge_certificate' => 'กรุณาอัปโหลดรูปพื้นหลังเกียรติบัตรกรรมการตัดสินก่อนเลือกโหมดแยกพื้นหลัง',
+                ]);
+            }
+            $config->judge_certificate_mode = $mode;
+        }
+
+        if ($request->has('judge_cert_prefix') || $request->has('judge_cert_start')) {
+            $prefix = trim((string) $request->input('judge_cert_prefix', ''));
+            $start = trim((string) $request->input('judge_cert_start', ''));
+
+            if (($prefix !== '' && $start === '') || ($prefix === '' && $start !== '')) {
+                $missingKey = $prefix === '' ? 'judge_cert_prefix' : 'judge_cert_start';
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    $missingKey => 'กรุณากรอกเลขหลัก (คำนำหน้า) และเลขเริ่มต้นให้ครบทั้ง 2 ช่อง (หรือเว้นว่างทั้ง 2 ช่องเพื่อใช้เลขอัตโนมัติ)',
+                ]);
+            }
+
+            $config->judge_cert_prefix = $prefix !== '' ? $prefix : null;
+            $config->judge_cert_start = $start !== '' ? $start : null;
+        }
     }
 
 

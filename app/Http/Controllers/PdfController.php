@@ -31,59 +31,48 @@ class PdfController extends Controller
      }
 
 public function areaprinttest($id){
-        $pic = Configs::where('schoolgroup',Session('area'))->where('app_year', active_year())->get();
-        if ($pic->isEmpty()) $pic = Configs::where('schoolgroup',Session('area'))->orderBy('app_year','desc')->get();
-      // dd($pic[0]->app_certificate);
-       $id = 1;
-       $score = 80;
-       $inx = 2;
-    
-       $cerfiticatechk = 1;
-
-      //dd($cerfiticatechk);
-       //////////////////////////////////////////////////////////////////////////////////
+       $schoolgroup = (int) ($id ?: Session('area'));
+       $certType = request('type') === 'judge' ? 'judge' : 'general';
+       $imagePath = \App\Services\CertificateText::resolveBackgroundPath($schoolgroup, $certType);
        $filename="cerf.pdf";
        $pdf = new PDF();
        $pdf::AddFont('fonts/THSarabun.ttf','','fonts/thsarabunpsk.php');
        $pdf::SetFont('fonts/THSarabun.ttf','',18);
        $pdf::SetTitle('ไฟล์');
 
-     //-------- 
      $pdf::SetMargins(0,0,0,0,true);
      $pdf::SetAutoPageBreak(TRUE, 0);
- 
+
                  $pdf::AddPage('L','A4');
-                // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
-
-if (file_exists($imagePath)) {
-    // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
-    $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
-} else {
-    abort(404, 'ไม่พบไฟล์พื้นหลังเกียรติบัตร');
-} 
-            
-
-                 
-// ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
-
-if (file_exists($imagePath)) {
-    // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
+if ($imagePath && file_exists($imagePath)) {
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
     abort(404, 'ไม่พบไฟล์พื้นหลังเกียรติบัตร');
 }
 
-
-                
                 $pdf::AddFont('fonts/THSarabun.ttf','','fonts/thsarabunpsk.php');
                  $pdf::AddFont('fonts/PSLMalinee.ttf','','fonts/pslmalinee.php');
                 $pdf::SetFont('fonts/THSarabun.ttf','',10);   
                  $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                  $pdf::SetFont('fonts/THSarabun.ttf','',20);
-                 
-                 $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๔๕๖๘-๐๑-๒๕๖๘    '), 0, 1, 'R', 0, '', 1);
+
+                 if ($certType === 'judge') {
+                     \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber($schoolgroup, null, null, active_year()), false);
+                     $pdf::SetFont('fonts/THSarabun.ttf','',140);
+                     $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
+                     $pdf::SetFont('fonts/PSLMalinee.ttf','',36);
+                     $pdf::SetTextColor(0,0,255);
+                     $pdf::Cell(0, 0,certificate_text("นายกิตติพงษ์ น้อยจีน"), 0, 1, 'C', 0, '', 1);
+                     $pdf::SetFont('fonts/THSarabun.ttf','',24);
+                     $pdf::SetTextColor(0,0,0);
+                     $pdf::Cell(0, 0,certificate_text('เป็นกรรมการตัดสิน'), 0, 1, 'C', 0, '', 1);
+                     $pdf::Cell(0, 0,certificate_text("ตัวอย่างรายการแข่งขัน ระดับเครือข่ายสถานศึกษา"), 0, 1, 'C', 0, '', 1);
+                     $pdf::endPage();
+                     $pdf::Output($filename);
+                     return;
+                 }
+
+                 \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๔๕๖๘-๐๑-'.thainumDigit(active_year()));
                  $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
                  $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                  $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -124,54 +113,48 @@ if (file_exists($imagePath)) {
 
 
      public function printtest(){
-      $pic = Configs::where('app_year', active_year())->get();
-      if ($pic->isEmpty()) $pic = Configs::orderBy('app_year','desc')->get();
-     //  dd($pic[0]->app_certificate);
-       $id = 1;
-       $score = 80;
-       $inx = 2;
-    
-       $cerfiticatechk = 1;
-
-      //dd($cerfiticatechk);
-       //////////////////////////////////////////////////////////////////////////////////
+       $certType = request('type') === 'judge' ? 'judge' : 'general';
+       $imagePath = \App\Services\CertificateText::resolveBackgroundPath(0, $certType);
        $filename="cerf.pdf";
        $pdf = new PDF();
        $pdf::AddFont('fonts/THSarabun.ttf','','fonts/thsarabunpsk.php');
        $pdf::SetFont('fonts/THSarabun.ttf','',18);
        $pdf::SetTitle('ไฟล์');
 
-     //-------- 
      $pdf::SetMargins(0,0,0,0,true);
      $pdf::SetAutoPageBreak(TRUE, 0);
- 
+
                  $pdf::AddPage('L','A4');
 
-
-// ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
-
-if (file_exists($imagePath)) {
-    // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
+if ($imagePath && file_exists($imagePath)) {
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
     abort(404, 'ไม่พบไฟล์พื้นหลังเกียรติบัตร');
 }
 
-
-
-
-
-               //  $pdf::Image(public_path('upload/' . $pic[0]->app_certificate), 0, 0, 300, 210, 'JPG', '', '', false, 300, '', false, false, 0, false, false, false); 
-            
-                
                 $pdf::AddFont('fonts/THSarabun.ttf','','fonts/thsarabunpsk.php');
                  $pdf::AddFont('fonts/PSLMalinee.ttf','','fonts/pslmalinee.php');
                 $pdf::SetFont('fonts/THSarabun.ttf','',10);   
                  $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                  $pdf::SetFont('fonts/THSarabun.ttf','',20);
-                 
-                 $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๔๕๖๘-๐๑-๒๕๖๘    '), 0, 1, 'R', 0, '', 1);
+
+                 if ($certType === 'judge') {
+                     \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber(0, null, null, active_year()), false);
+                     $pdf::SetFont('fonts/THSarabun.ttf','',140);
+                     $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
+                     $pdf::SetFont('fonts/PSLMalinee.ttf','',36);
+                     $pdf::SetTextColor(0,0,255);
+                     $pdf::Cell(0, 0,certificate_text("นายกิตติพงษ์ น้อยจีน"), 0, 1, 'C', 0, '', 1);
+                     $pdf::SetFont('fonts/THSarabun.ttf','',24);
+                     $pdf::SetTextColor(0,0,0);
+                     $pdf::Cell(0, 0,certificate_text('เป็นกรรมการตัดสิน'), 0, 1, 'C', 0, '', 1);
+                     $pdf::Cell(0, 0,certificate_text("ตัวอย่างรายการแข่งขัน ระดับเขตพื้นที่การศึกษา"), 0, 1, 'C', 0, '', 1);
+                     $pdf::endPage();
+                     $pdf::Output($filename);
+                     return;
+                 }
+
+                 \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๔๕๖๘-๐๑-'.thainumDigit(active_year()));
                  $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
                  $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                  $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -221,7 +204,7 @@ public function areaprintPDF(request $request){
  // $addteacher = addstudent::where('school','=',$id)->where('type','=','1')->paginate(20);
   $addstudent = addstudents_areas::where('school','=',$id)->paginate(65);
   $cerfiticatechk = Systemactives::where('systemname','=','certificate')->paginate(10);
-  $year = Years::whereKey(1)->get();
+  $year = active_year();
  // dd($addschool[0]->getactivityname->activity_name);
   //dd(count($addstudent));
 
@@ -266,7 +249,7 @@ for($i=0;$i< count($addstudent);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text(\App\Services\CertificateText::number('๐๔', $addschool[0], $year[0]->years)), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::number('๐๔', $addschool[0], $year));
             $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -338,7 +321,7 @@ public function areaprintPDF2(request $request){
  // $addteacher = addstudent::where('school','=',$id)->where('type','=','1')->paginate(20);
   $addstudent = addstudents_areas::where('school','=',$id)->paginate(65);
      $cerfiticatechk = Systemactives::where('systemname','=','certificate')->paginate(10);
-     $year = Years::whereKey(1)->get();
+     $year = active_year();
     // dd($addschool[0]->getactivityname->activity_name);
      //dd(count($addstudent));
    //$pic = Configs::all();
@@ -358,10 +341,9 @@ public function areaprintPDF2(request $request){
    for($i=0;$i< count($addstudent);$i++) {
                $pdf::AddPage('L','A4');
              
-              // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+              $imagePath = \App\Services\CertificateText::resolveBackgroundPath((int) Session('area'), 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -391,7 +373,7 @@ if (file_exists($imagePath)) {
                $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                $pdf::SetFont('fonts/THSarabun.ttf','',20);
                
-               $pdf::Cell(0, 0,certificate_text(\App\Services\CertificateText::number('๐๔', $addschool[0], $year[0]->years)), 0, 1, 'R', 0, '', 1);
+               \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::number('๐๔', $addschool[0], $year));
                $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
                $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -464,7 +446,8 @@ public function areaprintjowcerf($id){
  $jows = Jows_areas::where('jow_activity','=',$id)
  ->where('jow_area',session('area'))
  ->get();
- $year = Years::whereKey(1)->get();
+ $year = active_year();
+ $judgeOffsetMap = \App\Services\CertificateText::judgeOffsetMap((int) session('area'));
 
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
@@ -489,7 +472,7 @@ for($i=0;$i< count($jows);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๒-'.thainumDigit($activity->id.$activity->activity_class.$activity->activity_subject).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber((int) session('area'), $activity, (int) $jows[$i]->id, $year, $judgeOffsetMap), false);
             $pdf::SetFont('fonts/THSarabun.ttf','',158);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -547,7 +530,8 @@ public function areaprintjowcerf_showbg($id){
  $jows = Jows_areas::where('jow_activity','=',$id)
  ->where('jow_area',session('area'))
  ->get();
- $year = Years::whereKey(1)->get();
+ $year = active_year();
+ $judgeOffsetMap = \App\Services\CertificateText::judgeOffsetMap((int) session('area'));
 
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
@@ -564,10 +548,9 @@ $pdf::SetAutoPageBreak(TRUE, 0);
 for($i=0;$i< count($jows);$i++) {
   $pdf::AddPage('L','A4');
 
- // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+ $imagePath = \App\Services\CertificateText::resolveBackgroundPath((int) Session('area'), 'judge');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -580,7 +563,7 @@ if (file_exists($imagePath)) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๒-'.thainumDigit($activity->id.$activity->activity_class.$activity->activity_subject).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber((int) session('area'), $activity, (int) $jows[$i]->id, $year, $judgeOffsetMap), false);
             $pdf::SetFont('fonts/THSarabun.ttf','',140);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -631,7 +614,7 @@ public function areaprintreportjowcerf($id){
 
  //$activity = activities::find($id);
  $jows = Jows_areas::where('id','=',$id)->get();
- $year = years::whereKey(1)->get();
+ $year = active_year();
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
   $pdf = new PDF();
@@ -654,7 +637,7 @@ for($i=0;$i< count($jows);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'-'.thainumDigit(session('area')).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'-'.thainumDigit(session('area')).'/'.thainumDigit($year));
             $pdf::SetFont('fonts/THSarabun.ttf','',150);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -694,7 +677,7 @@ for($i=0;$i< count($jows);$i++) {
        
         //$activity = activities::find($id);
         $jows = Jows_areas::where('id','=',$id)->get();
-        $year = years::whereKey(1)->get();
+        $year = active_year();
          //////////////////////////////////////////////////////////////////////////////////
          $filename="cerf.pdf";
          $pdf = new PDF();
@@ -713,10 +696,9 @@ for($i=0;$i< count($jows);$i++) {
         // if($cerfiticatechk[0]->status==0){
         //   $pdf::Image('imgs/bg.JPG', 0, 0, 300, 210, 'JPG', '', '', false, 300, '', false, false, 0, false, false, false); 
          //  }
-        // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+        $imagePath = \App\Services\CertificateText::resolveBackgroundPath((int) Session('area'), 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -729,7 +711,7 @@ if (file_exists($imagePath)) {
                    $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                    $pdf::SetFont('fonts/THSarabun.ttf','',20);
                    
-                     $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'-'.thainumDigit(session('area')).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+                     \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'-'.thainumDigit(session('area')).'/'.thainumDigit($year));
                    $pdf::SetFont('fonts/THSarabun.ttf','',145);
                    $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                    
@@ -768,7 +750,7 @@ public function areaprintjow2doccerf($id){
  
   // dd($addschool[0]->getactivityname->activity_name);
    //dd(count($addstudent));
- $year = years::whereKey(1)->get();
+ $year = active_year();
   //$activity = activities::find($id);
   $jows = Jows_areas::where('jow_area','=',$id)->get();
    //////////////////////////////////////////////////////////////////////////////////
@@ -795,7 +777,7 @@ public function areaprintjow2doccerf($id){
              $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
              $pdf::SetFont('fonts/THSarabun.ttf','',20);
              
-             $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit(session('area')).'-'.thainumDigit($i).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+             \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit(session('area')).'-'.thainumDigit($i).'/'.thainumDigit($year));
              $pdf::SetFont('fonts/THSarabun.ttf','',150);
              $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
              
@@ -832,7 +814,7 @@ public function areaprintjow2doccerf($id){
         if ($pic->isEmpty()) $pic = Configs::where('schoolgroup',$id)->orderBy('app_year','desc')->get();
           // dd($addschool[0]->getactivityname->activity_name);
            //dd(count($addstudent));
-         $year = years::whereKey(1)->get();
+         $year = active_year();
           //$activity = activities::find($id);
           $jows = Jows_areas::where('jow_area','=',$id)->get();
            //////////////////////////////////////////////////////////////////////////////////
@@ -853,10 +835,9 @@ public function areaprintjow2doccerf($id){
          for($i=0;$i< count($jows);$i++) {
            $pdf::AddPage('L','A4');
          //  if($cerfiticatechk[0]->status==0){
-         // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+         $imagePath = \App\Services\CertificateText::resolveBackgroundPath((int) $id, 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -869,7 +850,7 @@ if (file_exists($imagePath)) {
                      $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                      $pdf::SetFont('fonts/THSarabun.ttf','',20);
                      
-                          $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit(session('area')).'-'.thainumDigit($i).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+                          \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit(session('area')).'-'.thainumDigit($i).'/'.thainumDigit($year));
                      $pdf::SetFont('fonts/THSarabun.ttf','',145);
                      $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                      
@@ -934,7 +915,7 @@ public function printPDF(request $request){
  // $addteacher = addstudent::where('school','=',$id)->where('type','=','1')->paginate(20);
   $addstudent = addstudent::where('school','=',$id)->paginate(65);
   $cerfiticatechk = Systemactives::where('systemname','=','certificate')->paginate(10);
-  $year = Years::whereKey(1)->get();
+  $year = active_year();
  // dd($addschool[0]->getactivityname->activity_name);
   //dd(count($addstudent));
 
@@ -979,7 +960,7 @@ for($i=0;$i< count($addstudent);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text(\App\Services\CertificateText::number('๐๑', $addschool[0], $year[0]->years)), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::number('๐๑', $addschool[0], $year));
             $pdf::SetFont('fonts/PSLMalinee.ttf','',28);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -1058,7 +1039,7 @@ public function printactivitycerf($id,$score,$inx){
   $pdf::AddFont('fonts/THSarabun.ttf','','fonts/thsarabunpsk.php');
   $pdf::SetFont('fonts/THSarabun.ttf','',18);
   $pdf::SetTitle('ไฟล์');
-  $year = Years::whereKey(1)->get();
+  $year = active_year();
 //  $pdf::SetLineWidth(0);
     
           [$xscore, $xinx] = \App\Services\CertificateText::award($addschool[0]);
@@ -1084,7 +1065,7 @@ for($i=0;$i< count($addstudent);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text(\App\Services\CertificateText::number('๐๑', $addschool[0], $year[0]->years)), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::number('๐๑', $addschool[0], $year));
             $pdf::SetFont('fonts/THSarabun.ttf','',32);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
@@ -1154,7 +1135,8 @@ public function printjowcerf($id){
  // dd($cerfiticatechk[0]->status);
  $activity = activities::find($id);
  $jows = jows::where('jow_activity','=',$id)->get();
- $year = Years::whereKey(1)->get();
+ $year = active_year();
+ $judgeOffsetMap = \App\Services\CertificateText::judgeOffsetMap(0);
 
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
@@ -1179,7 +1161,7 @@ for($i=0;$i< count($jows);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๒-'.thainumDigit($activity->id.$activity->activity_class.$activity->activity_subject).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber(0, $activity, (int) $jows[$i]->id, $year, $judgeOffsetMap), false);
             $pdf::SetFont('fonts/THSarabun.ttf','',158);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -1235,7 +1217,8 @@ if ($pic->isEmpty()) $pic = Configs::orderBy('app_year','desc')->get();
  // dd($cerfiticatechk[0]->status);
  $activity = activities::find($id);
  $jows = jows::where('jow_activity','=',$id)->get();
- $year = Years::whereKey(1)->get();
+ $year = active_year();
+ $judgeOffsetMap = \App\Services\CertificateText::judgeOffsetMap(0);
 
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
@@ -1252,10 +1235,9 @@ $pdf::SetAutoPageBreak(TRUE, 0);
 for($i=0;$i< count($jows);$i++) {
   $pdf::AddPage('L','A4');
 
- // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+ $imagePath = \App\Services\CertificateText::resolveBackgroundPath(0, 'judge');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -1268,7 +1250,7 @@ if (file_exists($imagePath)) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๒-'.thainumDigit($activity->id.$activity->activity_class.$activity->activity_subject).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber(0, $activity, (int) $jows[$i]->id, $year, $judgeOffsetMap), false);
             $pdf::SetFont('fonts/THSarabun.ttf','',140);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -1318,7 +1300,7 @@ public function printjowdoccerf($id){
   $cerfiticatechk = Systemactives::where('systemname','=','certificate')->paginate(10);
  $activity = activities::find($id);
  $jows = jows::where('jow_activity','=',$id)->get();
- $years = years::whereKey(1)->get();
+ $years = active_year();
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
   $pdf = new PDF();
@@ -1339,7 +1321,7 @@ $pdf::SetAutoPageBreak(TRUE, 0);
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๒-'.thainumDigit($activity->id.$activity->activity_class.$activity->activity_subject).'/'.thainumDigit($years[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, \App\Services\CertificateText::formatJudgeNumber(0, $activity, isset($jows[0]) ? (int) $jows[0]->id : null, $years), false);
             $pdf::SetFont('fonts/THSarabun.ttf','',158);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -1414,7 +1396,7 @@ public function printreportjowcerf($id){
 
  //$activity = activities::find($id);
  $jows = jows::where('id','=',$id)->get();
- $year = years::whereKey(1)->get();
+ $year = active_year();
   //////////////////////////////////////////////////////////////////////////////////
   $filename="cerf.pdf";
   $pdf = new PDF();
@@ -1437,7 +1419,7 @@ for($i=0;$i< count($jows);$i++) {
             $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
             $pdf::SetFont('fonts/THSarabun.ttf','',20);
             
-            $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+            \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'/'.thainumDigit($year));
             $pdf::SetFont('fonts/THSarabun.ttf','',150);
             $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
             
@@ -1477,7 +1459,7 @@ for($i=0;$i< count($jows);$i++) {
        
         //$activity = activities::find($id);
         $jows = jows::where('id','=',$id)->get();
-        $year = years::whereKey(1)->get();
+        $year = active_year();
          //////////////////////////////////////////////////////////////////////////////////
          $filename="cerf.pdf";
          $pdf = new PDF();
@@ -1496,10 +1478,9 @@ for($i=0;$i< count($jows);$i++) {
         // if($cerfiticatechk[0]->status==0){
         //   $pdf::Image('imgs/bg.JPG', 0, 0, 300, 210, 'JPG', '', '', false, 300, '', false, false, 0, false, false, false); 
          //  }
-        // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+        $imagePath = \App\Services\CertificateText::resolveBackgroundPath(0, 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -1512,7 +1493,7 @@ if (file_exists($imagePath)) {
                    $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                    $pdf::SetFont('fonts/THSarabun.ttf','',20);
                    
-                   $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+                   \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit($jows[$i]->id).'/'.thainumDigit($year));
                    $pdf::SetFont('fonts/THSarabun.ttf','',145);
                    $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                    
@@ -1719,7 +1700,7 @@ public function printjow2doccerf($id){
  
   // dd($addschool[0]->getactivityname->activity_name);
    //dd(count($addstudent));
- $year = years::whereKey(1)->get();
+ $year = active_year();
   //$activity = activities::find($id);
   $jows = jows::where('jow_branch','=',$id)->get();
    //////////////////////////////////////////////////////////////////////////////////
@@ -1746,7 +1727,7 @@ public function printjow2doccerf($id){
              $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
              $pdf::SetFont('fonts/THSarabun.ttf','',20);
              
-             $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit($jows[$i]->getjowbranch->id)."-".thainumDigit($jows[$i]->id).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+             \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit($jows[$i]->getjowbranch->id)."-".thainumDigit($jows[$i]->id).'/'.thainumDigit($year));
              $pdf::SetFont('fonts/THSarabun.ttf','',150);
              $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
              
@@ -1783,7 +1764,7 @@ public function printjow2doccerf($id){
         if ($pic->isEmpty()) $pic = Configs::orderBy('app_year','desc')->get();
           // dd($addschool[0]->getactivityname->activity_name);
            //dd(count($addstudent));
-         $year = years::whereKey(1)->get();
+         $year = active_year();
           //$activity = activities::find($id);
           $jows = jows::where('jow_branch','=',$id)->get();
            //////////////////////////////////////////////////////////////////////////////////
@@ -1804,10 +1785,9 @@ public function printjow2doccerf($id){
          for($i=0;$i< count($jows);$i++) {
            $pdf::AddPage('L','A4');
          //  if($cerfiticatechk[0]->status==0){
-         // ใช้พังก์ชั่น str_replace เปลี่ยน \ เป็น / เพื่อให้ Library อ่านง่ายขึ้น
-$imagePath = storage_file_path('upload', $pic[0]->app_certificate, $pic[0]->app_year ?? active_year());
+         $imagePath = \App\Services\CertificateText::resolveBackgroundPath(0, 'general');
 
-if (file_exists($imagePath)) {
+if ($imagePath && file_exists($imagePath)) {
     // ระบุนามสกุลไฟล์ให้ชัดเจนในพารามิเตอร์ที่ 7 (เช่น 'PNG' หรือ 'JPG')
     $pdf::Image($imagePath, 0, 0, 300, 210, '', '', '', false, 300, '', false, false, 0, false, false, false);
 } else {
@@ -1820,7 +1800,7 @@ if (file_exists($imagePath)) {
                      $pdf::Cell(0, 0,'', 0, 1, 'R', 0, '', 1);
                      $pdf::SetFont('fonts/THSarabun.ttf','',20);
                      
-                     $pdf::Cell(0, 0,certificate_text('เลขที่ ๐๓-'.thainumDigit($jows[$i]->getjowbranch->id)."-".thainumDigit($jows[$i]->id).'/'.thainumDigit($year[0]->years).'      '), 0, 1, 'R', 0, '', 1);
+                     \App\Services\CertificateText::renderNumber($pdf, 'เลขที่ ๐๓-'.thainumDigit($jows[$i]->getjowbranch->id)."-".thainumDigit($jows[$i]->id).'/'.thainumDigit($year));
                      $pdf::SetFont('fonts/THSarabun.ttf','',145);
                      $pdf::Cell(0, 0,'', 0, 1, 'C', 0, '', 1);
                      
