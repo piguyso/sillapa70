@@ -3,19 +3,21 @@
 namespace App\Services;
 
 use App\Activities;
-use App\Configs;
 use App\Addschool;
-use App\addschools_areas;
+use App\Configs;
 use App\Schoolgroup;
+use App\addschools_areas;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * ตรวจความพร้อมก่อนโอนข้อมูลจากระดับเครือข่ายไประดับเขตพื้นที่
- * รายการ (เครือข่าย + กิจกรรม) ถือว่า "ประกาศผลแล้ว" เมื่อทุกทีมมี activity_status เป็น 1, 98 หรือ 99
+ * ตรวจความพร้อมก่อนโอนข้อมูลจากระดับเครือข่ายไประดับเขตพื้นที่ (2 ด่านบังคับ — All-or-Nothing)
+ * 1) ด่านการยืนยันข้อมูลโรงเรียน: โรงเรียนที่มีการลงทะเบียนในเครือข่ายต้องกดยืนยันข้อมูลครบทุกโรงเรียน
+ * 2) ด่านการประกาศผลระดับเครือข่าย: ทุกรายการที่มีการลงรายชื่อไว้ต้องประกาศผลครบทุกทีม (activity_status เป็น 1, 98 หรือ 99)
  */
 class TransferReadinessService
 {
     public const ANNOUNCED_STATUSES = [1, 98, 99];
+
     public const NO_CONTEST_STATUSES = [98, 99];
 
     /** จำนวนตัวแทนเครือข่ายที่เข้าระดับเขตเมื่อยังไม่ได้ตั้งค่า (อันดับ 1–3) */
@@ -75,28 +77,61 @@ class TransferReadinessService
         $activityNames = Activities::whereIn('id', $groups->pluck('school_activity')->unique())
             ->pluck('activity_name', 'id');
 
-        $networks = $groups->groupBy('school_schoolgroup')->map(function ($rows, $networkId) use ($networkNames, $activityNames) {
+        $confOverview = app(SchoolDataConfirmationService::class)->adminOverview();
+        $confNetworksById = $confOverview['networks_by_id'] ?? [];
+
+        $networks = $groups->groupBy('school_schoolgroup')->map(function ($rows, $networkId) use ($networkNames, $activityNames, $confNetworksById) {
+            $netId = (int) $networkId;
             $pending = $rows->filter(fn ($row) => (int) $row->announced < (int) $row->total);
+            $announcementsReady = $pending->isEmpty();
+
+            $confNet = $confNetworksById[$netId] ?? null;
+            $requiredSchools = (int) ($confNet['required_schools'] ?? 0);
+            $confirmedSchools = (int) ($confNet['confirmed_schools'] ?? 0);
+            $unconfirmedSchools = (int) ($confNet['unconfirmed_schools'] ?? 0);
+            $unconfirmedSchoolNames = $confNet
+                ? collect($confNet['schools'])
+                    ->filter(fn ($s) => $s['required'] && $s['state'] !== 'confirmed')
+                    ->pluck('school_name')
+                    ->values()
+                    ->all()
+                : [];
+            $confirmationsReady = $requiredSchools > 0 && $unconfirmedSchools === 0;
 
             return [
-                'id' => (int) $networkId,
+                'id' => $netId,
                 'name' => $networkNames->get($networkId, 'เครือข่าย ID '.$networkId),
                 'activities' => $rows->count(),
                 'announced' => $rows->count() - $pending->count(),
-                'ready' => $pending->isEmpty(),
+                'announcements_ready' => $announcementsReady,
+                'required_schools' => $requiredSchools,
+                'confirmed_schools' => $confirmedSchools,
+                'unconfirmed_schools' => $unconfirmedSchools,
+                'confirmations_ready' => $confirmationsReady,
+                'unconfirmed_school_names' => $unconfirmedSchoolNames,
+                'ready' => $announcementsReady && $confirmationsReady,
                 'pending' => $pending->map(fn ($row) => $activityNames->get($row->school_activity, 'กิจกรรม ID '.$row->school_activity))
                     ->sort()->values()->all(),
             ];
         })->sortBy('name')->values();
 
+        $announcementsReady = $networks->isNotEmpty() && $networks->every(fn ($n) => $n['announcements_ready']);
+        $confirmationsReady = $networks->isNotEmpty() && $networks->every(fn ($n) => $n['confirmations_ready']);
+
         $transferable = self::applyTransferableScope(addschools_areas::query());
         $districtTeams = Addschool::query();
 
         return [
-            'ready' => $networks->isNotEmpty() && $networks->every(fn ($n) => $n['ready']),
+            'ready' => $announcementsReady && $confirmationsReady,
+            'announcements_ready' => $announcementsReady,
+            'confirmations_ready' => $confirmationsReady,
             'networks' => $networks->all(),
-            'pending_networks' => $networks->where('ready', false)->count(),
+            'pending_networks' => $networks->where('announcements_ready', false)->count(),
             'pending_items' => $networks->sum(fn ($n) => count($n['pending'])),
+            'unconfirmed_networks' => $networks->where('confirmations_ready', false)->count(),
+            'unconfirmed_schools' => $networks->sum(fn ($n) => (int) $n['unconfirmed_schools']),
+            'required_schools' => $networks->sum(fn ($n) => (int) $n['required_schools']),
+            'confirmed_schools' => $networks->sum(fn ($n) => (int) $n['confirmed_schools']),
             'transferable_teams' => (clone $transferable)->count(),
             'transfer_ranks_label' => self::transferRanksLabel(),
             'no_contest_teams' => (clone $transferable)->whereIn('activity_status', self::NO_CONTEST_STATUSES)->count(),

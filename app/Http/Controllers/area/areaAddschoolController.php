@@ -125,6 +125,9 @@ class areaAddschoolController extends Controller
         ]);
 
         $school = $this->authorizedRegistrationSchool((int) $request->school_name);
+        if ($locked = $this->blockIfSchoolConfirmed($this->registrationGroupId(), (int) $school->id)) {
+            return $locked;
+        }
         $activity = Activities::findOrFail((int) $request->school_activity);
 
 //dd($request);
@@ -193,6 +196,9 @@ class areaAddschoolController extends Controller
     public function destroy($id)
     {
         $record = $this->authorizedRegistrationTeam((int) $id);
+        if ($locked = $this->blockIfSchoolConfirmed((int) $record->school_schoolgroup, (int) $record->school)) {
+            return $locked;
+        }
 
         DB::transaction(function () use ($record): void {
             \App\addstudents_areas::where('school', $record->id)->delete();

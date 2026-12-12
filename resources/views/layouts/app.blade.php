@@ -385,6 +385,9 @@
                                             <a href="{{ url('systemactive')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 rounded-2xl transition-all">
                                                 <i class="ri-toggle-line text-red-500 text-lg"></i> ปิด/เปิดระบบบันทึก
                                             </a>
+                                            <a href="{{ url('admin/data-confirmations')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold hover:bg-[#fdf2f4] rounded-2xl transition-all" style="color: #800020;">
+                                                <i class="ri-shield-check-line text-lg" style="color: #800020;"></i> ยืนยันข้อมูล
+                                            </a>
                                             <a href="{{ url('datatranfer')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-amber-50 hover:text-amber-700 rounded-2xl transition-all">
                                                 <i class="ri-download-cloud-2-line text-amber-500 text-lg"></i> ดึงข้อมูลจากเครือข่าย
                                             </a>
@@ -410,6 +413,9 @@
 
                                         @if(Auth::user()->position==5)
                                             <div class="border-t border-gray-100 my-2"></div>
+                                            <a href="{{ url('area/data-confirmation')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold hover:bg-[#fdf2f4] rounded-2xl transition-all" style="color: #800020;">
+                                                <i class="ri-shield-check-line text-lg" style="color: #800020;"></i> ยืนยันข้อมูล
+                                            </a>
                                             <a href="{{ url('subjectgroup')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-red-50 hover:text-red-600 rounded-2xl transition-all">
                                                 <i class="ri-edit-box-line text-red-500 text-lg"></i> แก้ไขนักเรียนระดับเขต
                                             </a>
@@ -423,6 +429,9 @@
                                         @endif
 
                                         @if(Auth::user()->position==0)
+                                            <a href="{{ url('area/data-confirmation')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold hover:bg-[#fdf2f4] rounded-2xl transition-all" style="color: #800020;">
+                                                <i class="ri-shield-check-line text-lg" style="color: #800020;"></i> ยืนยันข้อมูล
+                                            </a>
                                             <a href="{{ url('area/'.Auth::user()->schoolgroup ?? '')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-pink-50 hover:text-secondary rounded-2xl transition-all">
                                                 <i class="ri-links-line text-pink-500 text-lg"></i> เว็บระดับเครือข่าย
                                             </a>

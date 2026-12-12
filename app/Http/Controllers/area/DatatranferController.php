@@ -279,18 +279,43 @@ class DatatranferController extends Controller
             throw new \RuntimeException('ไม่พบรหัสครั้งการแข่งขันจาก URL ปัจจุบัน');
         }
 
-        $stage = 'ตรวจสอบการประกาศผลของทุกเครือข่าย';
+        $stage = 'ตรวจสอบการยืนยันข้อมูลโรงเรียนและการประกาศผลของทุกเครือข่าย';
         $readiness = app(TransferReadinessService::class)->summary();
         if (! $readiness['ready']) {
-            $pending = collect($readiness['networks'])->where('ready', false)->values();
+            if ($readiness['networks'] === []) {
+                return response()->json([
+                    'status' => 'error',
+                    'error_code' => 'TRANSFER_NOT_READY',
+                    'stage' => 'ตรวจสอบความพร้อมก่อนโอน',
+                    'message' => 'ยังไม่มีข้อมูลการแข่งขันระดับเครือข่าย',
+                    'errors' => [],
+                ], 422);
+            }
+
+            if (! ($readiness['confirmations_ready'] ?? false)) {
+                $unconfirmedNets = collect($readiness['networks'])->where('confirmations_ready', false)->values();
+
+                return response()->json([
+                    'status' => 'error',
+                    'error_code' => 'TRANSFER_CONFIRMATION_INCOMPLETE',
+                    'stage' => 'ตรวจสอบการยืนยันข้อมูลของโรงเรียนก่อนโอน',
+                    'message' => 'ยังโอนไม่ได้ เนื่องจากมี '.$unconfirmedNets->count().' เครือข่ายที่โรงเรียนยังยืนยันข้อมูลไม่ครบ ('.$readiness['unconfirmed_schools'].' โรงเรียน)',
+                    'errors' => $unconfirmedNets->flatMap(fn ($network) => collect($network['unconfirmed_school_names'] ?? [])->map(fn ($schoolName) => [
+                        'school' => $network['name'],
+                        'activity' => $schoolName,
+                        'rank' => '-',
+                        'problem' => 'โรงเรียนยังไม่ยืนยันข้อมูล',
+                    ]))->values(),
+                ], 422);
+            }
+
+            $pending = collect($readiness['networks'])->where('announcements_ready', false)->values();
 
             return response()->json([
                 'status' => 'error',
                 'error_code' => 'TRANSFER_NOT_READY',
                 'stage' => 'ตรวจสอบการประกาศผลก่อนโอน',
-                'message' => $readiness['networks'] === []
-                    ? 'ยังไม่มีข้อมูลการแข่งขันระดับเครือข่าย'
-                    : 'ยังโอนไม่ได้ เนื่องจากมี '.$pending->count().' เครือข่ายที่ยังประกาศผลไม่ครบ ('.$readiness['pending_items'].' รายการ)',
+                'message' => 'ยังโอนไม่ได้ เนื่องจากมี '.$pending->count().' เครือข่ายที่ยังประกาศผลไม่ครบ ('.$readiness['pending_items'].' รายการ)',
                 'errors' => $pending->flatMap(fn ($network) => collect($network['pending'])->map(fn ($activity) => [
                     'school' => $network['name'],
                     'activity' => $activity,

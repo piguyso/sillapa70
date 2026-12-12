@@ -55,6 +55,31 @@
         </div>
     </div>
 
+    {{-- นำเข้าข้อมูลนักเรียนและครูด้วย Excel (ทุกรายการพร้อมกัน) --}}
+    @php
+        $canImportParticipants = in_array((int) Auth::user()->position, [0, 5, 10], true);
+    @endphp
+    @if($canImportParticipants)
+    <div class="mb-8 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-sm" style="background-color: var(--ui-primary, #059669);">
+                <i class="ri-file-excel-2-line text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-black text-slate-800 leading-tight">นำเข้าข้อมูลนักเรียนและครูด้วย Excel (ทุกรายการพร้อมกัน)</h2>
+                <p class="text-xs text-slate-500 mt-1">
+                    ดาวน์โหลดไฟล์แม่แบบและอัปโหลดได้ทีเดียวทุกรายการแข่งขัน พร้อมตรวจสอบความถูกต้องก่อนบันทึกจริง
+                </p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <x-form.button type="button" variant="primary" onclick="window.ExcelImportModal.open('allParticipantsImportModal')" class="text-xs whitespace-nowrap">
+                <i class="ri-file-excel-2-line"></i> นำเข้า Excel นักเรียนและครู (ทุกรายการ)
+            </x-form.button>
+        </div>
+    </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         <div class="lg:col-span-2">
@@ -188,4 +213,16 @@
         </div>
     </div>
 </div>
+@if($canImportParticipants ?? false)
+    <x-excel-import-modal
+        id="allParticipantsImportModal"
+        title="นำเข้านักเรียนและครูด้วย Excel (ทุกรายการพร้อมกัน)"
+        :subtitle="Auth::user()->getschoolgroup->schoolgroup_name ?? ''"
+        :hint="(int) Auth::user()->position === 0 ? 'นำเข้าได้ทุกรายการแข่งขันเฉพาะโรงเรียนของคุณเท่านั้น (เลือกชื่อรายการจาก Dropdown ในไฟล์แม่แบบ)' : 'นำเข้าได้ทุกรายการแข่งขันและทุกโรงเรียนในเครือข่ายของคุณในไฟล์เดียว ระบบสร้างทีมให้อัตโนมัติ'"
+        :templateUrl="event_url('area/import/all-participants/template')"
+        :previewUrl="event_url('area/import/all-participants/preview')"
+        :commitUrl="event_url('area/import/all-participants/commit')"
+        :columns="['รายการแข่งขัน', 'โรงเรียน', 'ทีมที่', 'ประเภท', 'คำนำหน้า', 'ชื่อ', 'นามสกุล']"
+    />
+@endif
 @endsection

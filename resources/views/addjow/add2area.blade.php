@@ -48,9 +48,14 @@
                         </a>
                         <h2 class="text-base font-black text-slate-800 uppercase italic tracking-wide leading-none text-slate-800">รายชื่อกรรมการดำเนินการศูนย์ฯ</h2>
                     </div>
-                    <a href="{{url('/area/jow2registerform')}}/{{Auth::user()->schoolgroup}}" class="inline-flex items-center gap-2 px-6 py-2 bg-red-600 text-white rounded-xl font-black text-xs hover:bg-red-700 transition-all shadow-lg shadow-red-100 uppercase italic text-white" target="_blank">
-                        <i class="ri-printer-line text-white text-white"></i> ใบลงเวลากรรมการ
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <x-form.button type="button" variant="primary" onclick="window.ExcelImportModal.open('staffImportModal')" class="text-xs whitespace-nowrap">
+                            <i class="ri-file-excel-2-line"></i> นำเข้า Excel (กรรมการดำเนินงาน)
+                        </x-form.button>
+                        <a href="{{url('/area/jow2registerform')}}/{{Auth::user()->schoolgroup}}" class="ui-btn ui-btn-secondary text-xs whitespace-nowrap" target="_blank">
+                            <i class="ri-printer-line"></i> ใบลงเวลากรรมการ
+                        </a>
+                    </div>
                 </div>
 
                 <div class="p-6 md:p-8">
@@ -200,4 +205,14 @@
         }
     });
 </script>
+<x-excel-import-modal
+    id="staffImportModal"
+    title="นำเข้าข้อมูลกรรมการดำเนินงานด้วย Excel"
+    :subtitle="Auth::user()->getschoolgroup->schoolgroup_name ?? ''"
+    hint="กรอกคำนำหน้า ชื่อ และนามสกุล (รองรับคำย่อ เช่น ด.ช., ด.ญ., น.ส., ว่าที่ ร.ต.)"
+    :templateUrl="event_url('area/import/staff/template')"
+    :previewUrl="event_url('area/import/staff/preview')"
+    :commitUrl="event_url('area/import/staff/commit')"
+    :columns="['คำนำหน้า', 'ชื่อ', 'นามสกุล']"
+/>
 @endsection

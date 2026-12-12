@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Concerns;
 use App\addschools_areas;
 use App\addstudents_areas;
 use App\School;
+use App\Services\SchoolDataConfirmationService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
 
 trait AuthorizesNetworkRegistration
 {
@@ -70,5 +73,17 @@ trait AuthorizesNetworkRegistration
             'school_id' => Auth::user()?->school_id,
             'schoolgroup_id' => $this->registrationGroupId(),
         ]);
+    }
+
+    /** ตรวจล็อกกรณีโรงเรียนยืนยันข้อมูลแล้ว: ห้ามเพิ่ม/แก้ไข/ลบจนกว่าจะยกเลิกการยืนยัน */
+    private function blockIfSchoolConfirmed(int $schoolgroupId, int $schoolId): ?RedirectResponse
+    {
+        if (! app(SchoolDataConfirmationService::class)->isConfirmed($schoolgroupId, $schoolId)) {
+            return null;
+        }
+
+        Session::flash('error', 'โรงเรียนนี้ยืนยันข้อมูลแล้ว ไม่สามารถเพิ่ม แก้ไข หรือลบรายชื่อนักเรียน/ครูได้ กรุณายกเลิกการยืนยันในเมนู "ยืนยันข้อมูล" ก่อน');
+
+        return redirect()->back();
     }
 }

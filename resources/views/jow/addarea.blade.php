@@ -18,6 +18,25 @@
         <i class="ri-user-star-line absolute -right-10 -bottom-10 text-[15rem] opacity-10 rotate-12 text-white"></i>
     </div>
 
+    <div class="mb-8 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-sm" style="background-color: var(--ui-primary, #059669);">
+                <i class="ri-file-excel-2-line text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-black text-slate-800 leading-tight">นำเข้าข้อมูลกรรมการตัดสินด้วย Excel (ทุกรายการพร้อมกัน)</h2>
+                <p class="text-xs text-slate-500 mt-1">
+                    ดาวน์โหลดไฟล์แม่แบบและอัปโหลดรายชื่อกรรมการตัดสินได้ทีเดียวทุกรายการแข่งขัน พร้อมตรวจสอบความถูกต้องก่อนบันทึกจริง
+                </p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <x-form.button type="button" variant="primary" onclick="window.ExcelImportModal.open('allJudgesImportModal')" class="text-xs whitespace-nowrap">
+                <i class="ri-file-excel-2-line"></i> นำเข้า Excel กรรมการตัดสิน (ทุกรายการ)
+            </x-form.button>
+        </div>
+    </div>
+
     <div class="bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 overflow-hidden">
         <div class="bg-slate-50 px-8 py-5 border-b border-slate-100">
             <h2 class="text-lg font-black text-slate-800 flex items-center gap-2 uppercase italic tracking-wide">
@@ -93,4 +112,14 @@
         </div>
     </div>
 </div>
+<x-excel-import-modal
+    id="allJudgesImportModal"
+    title="ชุดที่ 2: นำเข้ากรรมการตัดสิน (ทุกรายการพร้อมกัน)"
+    :subtitle="Auth::user()->getschoolgroup->schoolgroup_name ?? ''"
+    hint="เลือกรายการแข่งขันจาก Dropdown (หรือกรอกรหัสรายการ) พร้อมหน้าที่/ตำแหน่ง: ประธานกรรมการ, กรรมการ, กรรมการและเลขานุการ"
+    :templateUrl="event_url('area/import/all-judges/template')"
+    :previewUrl="event_url('area/import/all-judges/preview')"
+    :commitUrl="event_url('area/import/all-judges/commit')"
+    :columns="['รายการแข่งขัน', 'หน้าที่/ตำแหน่ง', 'คำนำหน้า', 'ชื่อ', 'นามสกุล']"
+/>
 @endsection

@@ -46,19 +46,44 @@
 
         <div id="alert-message" class="mb-6"></div>
 
-        {{-- สถานะการประกาศผลระดับเครือข่าย (ต้องครบทุกเครือข่ายก่อนโอน) --}}
+        {{-- สถานะความพร้อมก่อนโอน (ต้องผ่านครบทั้ง 2 ด่าน: ยืนยันข้อมูลโรงเรียน + ประกาศผลทุกรายการที่มีรายชื่อ) --}}
         <div class="mb-10 rounded-3xl border {{ $readiness['ready'] ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50' }} p-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-4">
-                <h2 class="text-lg font-black {{ $readiness['ready'] ? 'text-emerald-800' : 'text-amber-800' }}">
-                    @if($readiness['ready'])
-                        <i class="ri-checkbox-circle-line mr-1"></i> ทุกเครือข่ายประกาศผลครบแล้ว พร้อมโอนข้อมูล
-                    @elseif(empty($readiness['networks']))
-                        <i class="ri-information-line mr-1"></i> ยังไม่มีข้อมูลการแข่งขันระดับเครือข่าย
-                    @else
-                        <i class="ri-error-warning-line mr-1"></i> ยังโอนไม่ได้ — มี {{ $readiness['pending_networks'] }} เครือข่ายที่ยังประกาศผลไม่ครบ ({{ $readiness['pending_items'] }} รายการ)
+                <div>
+                    <h2 class="text-lg font-black {{ $readiness['ready'] ? 'text-emerald-800' : 'text-amber-800' }}">
+                        @if($readiness['ready'])
+                            <i class="ri-checkbox-circle-line mr-1"></i> ทุกเครือข่ายยืนยันข้อมูลและประกาศผลครบแล้ว พร้อมโอนข้อมูล
+                        @elseif(empty($readiness['networks']))
+                            <i class="ri-information-line mr-1"></i> ยังไม่มีข้อมูลการแข่งขันระดับเครือข่าย
+                        @else
+                            <i class="ri-error-warning-line mr-1"></i> ยังโอนไม่ได้ — ต้องผ่านทั้งการยืนยันข้อมูลโรงเรียนและการประกาศผลครบทุกรายการ
+                        @endif
+                    </h2>
+                    @if(!empty($readiness['networks']))
+                        <div class="flex flex-wrap items-center gap-2 mt-2 text-xs font-bold">
+                            <span class="px-2.5 py-1 rounded-full {{ ($readiness['confirmations_ready'] ?? false) ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700' }}">
+                                <i class="{{ ($readiness['confirmations_ready'] ?? false) ? 'ri-checkbox-circle-fill' : 'ri-close-circle-fill' }} mr-1"></i>
+                                ยืนยันข้อมูลโรงเรียน: {{ $readiness['confirmed_schools'] ?? 0 }} / {{ $readiness['required_schools'] ?? 0 }} โรงเรียน
+                                @if(($readiness['unconfirmed_schools'] ?? 0) > 0)
+                                    (ค้าง {{ $readiness['unconfirmed_schools'] }} โรงเรียน ใน {{ $readiness['unconfirmed_networks'] }} เครือข่าย)
+                                @endif
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full {{ ($readiness['announcements_ready'] ?? false) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                                <i class="{{ ($readiness['announcements_ready'] ?? false) ? 'ri-checkbox-circle-fill' : 'ri-time-fill' }} mr-1"></i>
+                                ประกาศผลระดับเครือข่าย:
+                                @if(($readiness['announcements_ready'] ?? false))
+                                    ครบทุกรายการแล้ว
+                                @else
+                                    ค้าง {{ $readiness['pending_items'] }} รายการ ใน {{ $readiness['pending_networks'] }} เครือข่าย
+                                @endif
+                            </span>
+                            <a href="{{ url('admin/data-confirmations') }}" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+                                <i class="ri-shield-check-line mr-1"></i> ดูรายงานยืนยันข้อมูลทั้งหมด
+                            </a>
+                        </div>
                     @endif
-                </h2>
-                <span class="text-sm text-slate-600">
+                </div>
+                <span class="text-sm text-slate-600 whitespace-nowrap">
                     ทีมที่จะโอน {{ number_format($readiness['transferable_teams']) }} ทีม
                     (ไม่มีการแข่งขัน {{ number_format($readiness['no_contest_teams']) }} ทีม)
                 </span>
@@ -70,19 +95,44 @@
                     <thead class="bg-slate-50 text-slate-500">
                         <tr>
                             <th class="px-4 py-2 text-left">เครือข่าย</th>
-                            <th class="px-4 py-2 text-center whitespace-nowrap">ประกาศแล้ว / ทั้งหมด</th>
-                            <th class="px-4 py-2 text-left">รายการที่ยังไม่ประกาศผล</th>
+                            <th class="px-4 py-2 text-center whitespace-nowrap">ยืนยันข้อมูลโรงเรียน</th>
+                            <th class="px-4 py-2 text-center whitespace-nowrap">ประกาศผล / ทั้งหมด</th>
+                            <th class="px-4 py-2 text-left">รายการที่ค้างดำเนินการ</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($readiness['networks'] as $network)
-                        <tr class="border-t border-slate-100">
-                            <td class="px-4 py-2 font-bold">
+                        <tr class="border-t border-slate-100 align-top">
+                            <td class="px-4 py-2.5 font-bold whitespace-nowrap">
                                 <i class="{{ $network['ready'] ? 'ri-checkbox-circle-fill text-emerald-500' : 'ri-time-line text-amber-500' }} mr-1"></i>{{ $network['name'] }}
                             </td>
-                            <td class="px-4 py-2 text-center">{{ $network['announced'] }} / {{ $network['activities'] }}</td>
-                            <td class="px-4 py-2 text-slate-600">
-                                {{ $network['ready'] ? '—' : implode(', ', $network['pending']) }}
+                            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-bold {{ ($network['confirmations_ready'] ?? false) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                                    {{ $network['confirmed_schools'] ?? 0 }} / {{ $network['required_schools'] ?? 0 }} โรงเรียน
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-bold {{ ($network['announcements_ready'] ?? false) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
+                                    {{ $network['announced'] }} / {{ $network['activities'] }} รายการ
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-slate-600 text-xs space-y-1">
+                                @if($network['ready'])
+                                    <span class="text-emerald-600 font-bold">พร้อมโอน</span>
+                                @else
+                                    @if(!empty($network['unconfirmed_school_names']))
+                                        <div>
+                                            <span class="font-bold text-red-600">ยังไม่ยืนยันข้อมูล ({{ count($network['unconfirmed_school_names']) }} รร.):</span>
+                                            {{ implode(', ', $network['unconfirmed_school_names']) }}
+                                        </div>
+                                    @endif
+                                    @if(!empty($network['pending']))
+                                        <div>
+                                            <span class="font-bold text-amber-700">ยังไม่ประกาศผล ({{ count($network['pending']) }} รายการ):</span>
+                                            {{ implode(', ', $network['pending']) }}
+                                        </div>
+                                    @endif
+                                @endif
                             </td>
                         </tr>
                         @endforeach
@@ -154,13 +204,13 @@ $(document).ready(function() {
 
     $('#btn-transfer').click(function() {
         if (!readiness.ready) {
-            appAlert('ยังโอนข้อมูลไม่ได้ เนื่องจากยังมีเครือข่ายที่ประกาศผลไม่ครบ กรุณาตรวจสอบตารางสถานะ');
+            appAlert('ยังโอนข้อมูลไม่ได้ เนื่องจากยังมีโรงเรียนที่ยังไม่ยืนยันข้อมูลหรือยังมีเครือข่ายที่ประกาศผลไม่ครบ กรุณาตรวจสอบตารางสถานะ');
             return;
         }
 
         var message =
             '<div style="text-align:left">' +
-            'ทุกเครือข่ายประกาศผลครบแล้ว (' + readiness.networks.length + ' เครือข่าย)<br>' +
+            'ทุกเครือข่ายยืนยันข้อมูลโรงเรียนและประกาศผลครบแล้ว (' + readiness.networks.length + ' เครือข่าย, ' + (readiness.confirmed_schools || 0) + ' โรงเรียน)<br>' +
             '• จะโอน <b>' + readiness.transferable_teams + ' ทีม</b> (อันดับ ' + readiness.transfer_ranks_label + ' และรายการที่ไม่มีการแข่งขัน ' + readiness.no_contest_teams + ' ทีม) พร้อมรายชื่อนักเรียนและครู<br>';
         if (readiness.district_teams > 0) {
             message += '<br><span style="color:#b91c1c;font-weight:700">ข้อมูลระดับเขตพื้นที่เดิม ' + readiness.district_teams + ' ทีม จะถูกลบและแทนที่ทั้งหมด';

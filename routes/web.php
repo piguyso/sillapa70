@@ -98,6 +98,47 @@ Route::post('dataempty','area\DatatranferController@dataempty')->middleware(['au
 Route::resource('areaaddstudent','area\areaAddstudentController')->middleware(['schoolgroup.context', 'registration.network']);
 Route::resource('areaaddschool','area\areaAddschoolController')->middleware(['schoolgroup.context', 'registration.network']);
 Route::resource('areajow','area\areaJowController')->middleware(['schoolgroup.context', 'operator.network']);
+
+// นำเข้าข้อมูลด้วย Excel (ระดับเครือข่ายและโรงเรียน)
+Route::prefix('area/import')->middleware(['auth', 'schoolgroup.context'])->group(function () {
+    // ชุดที่ 1 (ทุกรายการ) + รายทีม + หลายโรงเรียน — โรงเรียน (ของตัวเอง) + เครือข่าย + แอดมิน
+    Route::middleware(['registration.network'])->group(function () {
+        Route::get('all-participants/template', 'area\AreaExcelImportController@allParticipantsTemplate');
+        Route::post('all-participants/preview', 'area\AreaExcelImportController@allParticipantsPreview')->middleware('competition.access:network');
+        Route::post('all-participants/commit', 'area\AreaExcelImportController@allParticipantsCommit')->middleware('competition.access:network');
+
+        Route::get('participants/{teamId}/template', 'area\AreaExcelImportController@participantsTemplate')->where('teamId', '[0-9]+');
+        Route::post('participants/{teamId}/preview', 'area\AreaExcelImportController@participantsPreview')->where('teamId', '[0-9]+')->middleware('competition.access:network');
+        Route::post('participants/{teamId}/commit', 'area\AreaExcelImportController@participantsCommit')->where('teamId', '[0-9]+')->middleware('competition.access:network');
+
+        Route::get('activity-schools/{activityId}/template', 'area\AreaExcelImportController@activitySchoolsTemplate')->where('activityId', '[0-9]+');
+        Route::post('activity-schools/{activityId}/preview', 'area\AreaExcelImportController@activitySchoolsPreview')->where('activityId', '[0-9]+')->middleware('competition.access:network');
+        Route::post('activity-schools/{activityId}/commit', 'area\AreaExcelImportController@activitySchoolsCommit')->where('activityId', '[0-9]+')->middleware('competition.access:network');
+    });
+
+    // ชุดที่ 2 (กรรมการตัดสินทุกรายการ + รายกิจกรรม) & ชุดที่ 3 (กรรมการดำเนินงาน) — เครือข่าย + ผู้ดูแล
+    Route::middleware(['operator.network'])->group(function () {
+        Route::get('all-judges/template', 'area\AreaExcelImportController@allJudgesTemplate');
+        Route::post('all-judges/preview', 'area\AreaExcelImportController@allJudgesPreview')->middleware('competition.access:network');
+        Route::post('all-judges/commit', 'area\AreaExcelImportController@allJudgesCommit')->middleware('competition.access:network');
+
+        Route::get('judges/{activityId}/template', 'area\AreaExcelImportController@judgesTemplate')->where('activityId', '[0-9]+');
+        Route::post('judges/{activityId}/preview', 'area\AreaExcelImportController@judgesPreview')->where('activityId', '[0-9]+')->middleware('competition.access:network');
+        Route::post('judges/{activityId}/commit', 'area\AreaExcelImportController@judgesCommit')->where('activityId', '[0-9]+')->middleware('competition.access:network');
+
+        Route::get('staff/template', 'area\AreaExcelImportController@staffTemplate');
+        Route::post('staff/preview', 'area\AreaExcelImportController@staffPreview')->middleware('competition.access:network');
+        Route::post('staff/commit', 'area\AreaExcelImportController@staffCommit')->middleware('competition.access:network');
+    });
+});
+
+// ยืนยันข้อมูลโรงเรียนก่อนโอนไประดับเขตพื้นที่ (โรงเรียนและเครือข่ายใช้เมนูเดียวกัน)
+Route::prefix('area/data-confirmation')->middleware(['auth', 'schoolgroup.context'])->group(function () {
+    Route::get('/', 'area\SchoolDataConfirmationController@index')->name('area.data-confirmation.index');
+    Route::post('/confirm', 'area\SchoolDataConfirmationController@confirm')->middleware('competition.access:network')->name('area.data-confirmation.confirm');
+    Route::post('/cancel', 'area\SchoolDataConfirmationController@cancel')->middleware('competition.access:network')->name('area.data-confirmation.cancel');
+    Route::get('/school/{schoolId}', 'area\SchoolDataConfirmationController@schoolDetail')->where('schoolId', '[0-9]+')->name('area.data-confirmation.school');
+});
 Route::resource('areacentersillapa','area\areaCentersillapaController');
 Route::resource('areaconfig','area\areaConfigController')->middleware(['auth', 'areamiddleware']);
 
@@ -149,6 +190,13 @@ Route::get('datatranfer/progress', 'area\DatatranferController@checkProgress')->
 Route::get('databackup/progress', 'area\DatatranferController@checkBackupProgress')->middleware(['auth', 'systemadmin'])->name('databackup.progress');
 Route::resource('datatranfer','area\DatatranferController')->only(['index', 'store'])->middleware(['auth', 'systemadmin']);
 Route::post('databackup', 'area\DatatranferController@databackup')->middleware(['auth', 'systemadmin'])->name('databackup');
+
+// แอดมินตรวจสอบรายการยืนยันข้อมูลของทุกเครือข่ายและโรงเรียน
+Route::get('admin/data-confirmations', 'AdminDataConfirmationController@index')->middleware(['auth', 'systemadmin'])->name('admin.data-confirmations.index');
+Route::get('admin/data-confirmations/{schoolgroupId}/{schoolId}', 'AdminDataConfirmationController@schoolDetail')
+    ->where(['schoolgroupId' => '[0-9]+', 'schoolId' => '[0-9]+'])
+    ->middleware(['auth', 'systemadmin'])
+    ->name('admin.data-confirmations.school');
 
 Route::resource('myuser','MyUserController')->middleware(['auth', 'systemadmin']);
 Route::get('audit-logs','AuditLogController@index')->middleware(['auth', 'systemadmin'])->name('audit.index');

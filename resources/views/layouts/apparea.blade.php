@@ -390,6 +390,9 @@
                                             <a href="{{ url('systemactive')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 rounded-2xl transition-all">
                                                 <i class="ri-toggle-line text-emerald-600 text-lg"></i> ปิด/เปิดระบบบันทึก
                                             </a>
+                                            <a href="{{ url('admin/data-confirmations')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold hover:bg-[#fdf2f4] rounded-2xl transition-all" style="color: #800020;">
+                                                <i class="ri-shield-check-line text-lg" style="color: #800020;"></i> ยืนยันข้อมูล
+                                            </a>
                                             <a href="{{ url('datatranfer')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl transition-all">
                                                 <i class="ri-download-cloud-2-line text-emerald-500 text-lg"></i> ดึงข้อมูลจากเครือข่าย
                                             </a>
@@ -447,6 +450,11 @@
                                             ยกเลิกผลการแข่งขัน
                                         </a>
 
+                                        <a href="{{ url('area/data-confirmation') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold hover:bg-[#fdf2f4] rounded-2xl transition-all" style="color: #800020;">
+                                            <i class="ri-shield-check-line text-lg" style="color: #800020;"></i>
+                                            ยืนยันข้อมูล
+                                        </a>
+
                                         <div class="my-2 border-t border-gray-100 mx-4"></div>
 
                                         <a href="{{ url('area/shownotice')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl transition-all">
@@ -480,6 +488,10 @@
                                         <a href="{{ url('area/areasubjectgroup/'.Auth::user()->schoolgroup ?? '')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl transition-all">
                                             <i class="ri-trophy-line text-emerald-600 text-lg"></i> 
                                             บันทึกรายชื่อนักเรียน
+                                        </a>
+                                        <a href="{{ url('area/data-confirmation') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold hover:bg-[#fdf2f4] rounded-2xl transition-all" style="color: #800020;">
+                                            <i class="ri-shield-check-line text-lg" style="color: #800020;"></i>
+                                            ยืนยันข้อมูล
                                         </a>
                                         <a href="{{ url('shoolPrintCardArea/')}}" class="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-2xl transition-all">
                                             <i class="ri-id-card-line text-emerald-600 text-lg"></i>

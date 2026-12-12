@@ -81,6 +81,9 @@ class areaAddstudentController extends Controller
        ]);
 
        $team = $this->authorizedRegistrationTeam((int) $request->school);
+       if ($locked = $this->blockIfSchoolConfirmed((int) $team->school_schoolgroup, (int) $team->school)) {
+           return $locked;
+       }
        $activity = Activities::findOrFail((int) $team->school_activity);
        $chkstudent = addstudents_areas::where('activity', $activity->id)->where('school', $team->id)->where('type', 0)->count();
        $chkteacher = addstudents_areas::where('activity', $activity->id)->where('school', $team->id)->where('type', 1)->count();
@@ -163,6 +166,9 @@ class areaAddstudentController extends Controller
 
                 $addstudent = $this->authorizedRegistrationPerson((int) $id);
                 $team = $this->authorizedRegistrationTeam((int) $addstudent->school);
+                if ($locked = $this->blockIfSchoolConfirmed((int) $team->school_schoolgroup, (int) $team->school)) {
+                    return $locked;
+                }
                 $before = $addstudent->only(['title', 'name', 'lastname', 'student_image']);
                 $addstudent->name = $request->name;
                 $addstudent->lastname = $request->lastname;
@@ -193,6 +199,9 @@ class areaAddstudentController extends Controller
     {
         $addstudent = $this->authorizedRegistrationPerson((int) $id);
         $team = $this->authorizedRegistrationTeam((int) $addstudent->school);
+        if ($locked = $this->blockIfSchoolConfirmed((int) $team->school_schoolgroup, (int) $team->school)) {
+            return $locked;
+        }
         $snapshot = $addstudent->only(['id', 'title', 'name', 'lastname', 'type']);
         $addstudent->delete();
         Log::notice('Network participant deleted', ['user_id' => Auth::id(), 'ip' => request()->ip(), 'team_id' => $team->id, 'person' => $snapshot]);

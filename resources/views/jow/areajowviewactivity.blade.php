@@ -34,9 +34,9 @@
                     </p>
                 </div>
             </div>
-            @if (session('status'))
-                <div class="text-emerald-600 font-bold animate-pulse text-sm italic">
-                    <i class="ri-checkbox-circle-line"></i> {{ session('status') }}
+            @if (session('status') || Session::has('massage'))
+                <div class="text-emerald-600 font-bold text-sm italic">
+                    <i class="ri-checkbox-circle-line"></i> {{ session('status') ?: Session::get('massage') }}
                 </div>
             @endif
         </div>
