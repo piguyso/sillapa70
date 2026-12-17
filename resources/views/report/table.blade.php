@@ -34,7 +34,7 @@
         @endforeach
     </div>
 
-    <form method="get" onchange="this.submit()" class="no-print grid grid-cols-1 md:grid-cols-6 gap-3 items-end mb-4">
+    <form method="get" onchange="this.submit()" class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end mb-4">
         <x-form.select label="กลุ่มสาระ" name="subject" onchange="this.form.activity && (this.form.activity.value='')">
             <option value="">ทั้งหมด</option>
             @foreach($subjects as $s)
@@ -55,18 +55,24 @@
                 @endforeach
             </x-form.select>
         @endif
+        @if($level === 'district')
+            <x-form.select label="เครือข่าย" name="schoolgroup" onchange="this.form.school && (this.form.school.value='')">
+                <option value="">ทั้งหมด</option>
+                @foreach($schoolgroups as $g)
+                    <option value="{{ $g->id }}" @selected($filters['schoolgroup'] == $g->id)>{{ $g->schoolgroup_name }}</option>
+                @endforeach
+            </x-form.select>
+        @endif
+        <x-form.select label="โรงเรียน" name="school">
+            <option value="">ทั้งหมด</option>
+            @foreach($schools as $sc)
+                <option value="{{ $sc->id }}" @selected(($filters['school'] ?? null) == $sc->id)>{{ $sc->school_name }}</option>
+            @endforeach
+        </x-form.select>
         @if($type === 'activities')
             <x-form.select label="จำนวนผู้ลงทะเบียน" name="teams">
                 @foreach(\App\Services\ParticipantReportService::teamFilters($level) as $k => $label)
                     <option value="{{ $k }}" @selected(($filters['teams'] ?? '') === $k)>{{ $label }}</option>
-                @endforeach
-            </x-form.select>
-        @endif
-        @if($level === 'district')
-            <x-form.select label="เครือข่าย" name="schoolgroup">
-                <option value="">ทั้งหมด</option>
-                @foreach($schoolgroups as $g)
-                    <option value="{{ $g->id }}" @selected($filters['schoolgroup'] == $g->id)>{{ $g->schoolgroup_name }}</option>
                 @endforeach
             </x-form.select>
         @endif
@@ -75,11 +81,114 @@
                 <input type="checkbox" name="top3" value="1" @checked($filters['top3'])> {{ \App\Services\ParticipantReportService::topLabel($level) }}
             </label>
         @endif
-        <div class="flex flex-nowrap items-center gap-2 pb-1 whitespace-nowrap md:col-span-2">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pb-1 whitespace-nowrap">
             <a href="{{ $exportUrl }}" class="ui-btn ui-btn-secondary"><i class="ri-file-excel-2-line"></i> Excel</a>
             <x-form.button variant="secondary" onclick="window.print()"><i class="ri-printer-line"></i> พิมพ์</x-form.button>
         </div>
     </form>
+
+    @if($type === 'activities')
+        @php
+            $dashCards = [
+                ['id' => 'dash-activities', 'label' => 'รายการแข่งขัน', 'val' => $rows->count(), 'unit' => 'รายการ', 'icon' => 'ri-trophy-line', 'soft' => 'bg-rose-50 text-rose-600', 'num' => 'text-rose-700'],
+                ['id' => 'dash-teams', 'label' => 'ทีมที่ลงทะเบียน', 'val' => $rows->sum('teams'), 'unit' => 'ทีม', 'icon' => 'ri-team-line', 'soft' => 'bg-sky-50 text-sky-600', 'num' => 'text-sky-700'],
+                ['id' => 'dash-students', 'label' => 'นักเรียน', 'val' => $rows->sum('students'), 'unit' => 'คน', 'icon' => 'ri-graduation-cap-line', 'soft' => 'bg-violet-50 text-violet-600', 'num' => 'text-violet-700'],
+                ['id' => 'dash-teachers', 'label' => 'ครูผู้ควบคุม', 'val' => $rows->sum('teachers'), 'unit' => 'คน', 'icon' => 'ri-user-star-line', 'soft' => 'bg-emerald-50 text-emerald-600', 'num' => 'text-emerald-700'],
+                ['id' => 'dash-judges', 'label' => 'กรรมการตัดสิน', 'val' => $rows->sum('judges'), 'unit' => 'คน (คาดว่า <span id="dash-judges-est">'.number_format($rows->sum('judges_est')).'</span> คน)', 'icon' => 'ri-auction-line', 'soft' => 'bg-amber-50 text-amber-600', 'num' => 'text-amber-700'],
+            ];
+        @endphp
+        <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            @foreach($dashCards as $card)
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex items-center gap-3.5">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl {{ $card['soft'] }}">
+                        <i class="{{ $card['icon'] }}"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-500 truncate">{{ $card['label'] }}</p>
+                        <p id="{{ $card['id'] }}" class="text-2xl font-black leading-tight {{ $card['num'] }}">{{ number_format($card['val']) }}</p>
+                        <p class="text-[11px] text-slate-400">{!! $card['unit'] !!}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        @php
+            $selectedSchoolId = $filters['school'] ?? null;
+            $baseQuery = request()->except(['school']);
+        @endphp
+        <div class="mb-4 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                <div class="flex items-center gap-2">
+                    <i class="ri-school-line text-slate-600"></i>
+                    <h2 class="text-sm font-black text-slate-800">
+                        @if($selectedSchoolId)
+                            สรุปจำนวนเฉพาะโรงเรียน: {{ $schoolSummaries->first()['school_name'] ?? '-' }}
+                        @else
+                            สรุปจำนวนรายโรงเรียน ({{ number_format($schoolSummaries->count()) }} โรงเรียน)
+                        @endif
+                    </h2>
+                </div>
+                <div class="no-print flex items-center gap-2 text-xs">
+                    @if($selectedSchoolId)
+                        <a href="{{ request()->url().($baseQuery ? '?'.http_build_query($baseQuery) : '') }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-bold text-slate-700 hover:bg-slate-100">
+                            <i class="ri-close-line"></i> แสดงทุกโรงเรียน
+                        </a>
+                    @else
+                        <span class="text-slate-400">คลิกชื่อโรงเรียนเพื่อดูเฉพาะโรงเรียนนั้น</span>
+                    @endif
+                </div>
+            </div>
+            <div class="overflow-x-auto max-h-72 overflow-y-auto">
+                <table class="w-full text-sm border-collapse">
+                    <thead class="sticky top-0 bg-slate-100 text-slate-600 text-xs">
+                        <tr>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center w-14">ลำดับ</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-left">โรงเรียน</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center whitespace-nowrap">รายการ</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center whitespace-nowrap">ทีม</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center whitespace-nowrap">นักเรียน</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center whitespace-nowrap">ครู</th>
+                            <th class="border-b border-slate-200 px-3 py-2 text-center whitespace-nowrap" title="จำนวนกรรมการตัดสินที่ลงทะเบียนในรายการที่โรงเรียนส่ง">กรรมการ (ในรายการที่ส่ง)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($schoolSummaries as $idx => $ss)
+                            @php $schoolUrl = request()->url().'?'.http_build_query(array_merge($baseQuery, ['school' => $ss['school_id']])); @endphp
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-3 py-2 text-center text-slate-500">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-2 font-bold text-slate-800">
+                                    @if($selectedSchoolId)
+                                        {{ $ss['school_name'] }}
+                                    @else
+                                        <a href="{{ $schoolUrl }}" class="hover:underline text-slate-800" style="color:var(--ui-primary)">{{ $ss['school_name'] }}</a>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2 text-center font-bold text-rose-700">{{ number_format($ss['activities']) }}</td>
+                                <td class="px-3 py-2 text-center font-bold text-sky-700">{{ number_format($ss['teams']) }}</td>
+                                <td class="px-3 py-2 text-center font-bold text-violet-700">{{ number_format($ss['students']) }}</td>
+                                <td class="px-3 py-2 text-center font-bold text-emerald-700">{{ number_format($ss['teachers']) }}</td>
+                                <td class="px-3 py-2 text-center font-bold text-amber-700">{{ number_format($ss['judges']) }} <span class="text-[11px] font-normal text-slate-400">({{ number_format($ss['judges_est']) }})</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">ไม่พบข้อมูลโรงเรียน</td></tr>
+                        @endforelse
+                    </tbody>
+                    @if(!$selectedSchoolId && $schoolSummaries->count() > 1)
+                        <tfoot class="sticky bottom-0 bg-slate-100 text-xs font-black text-slate-800 border-t border-slate-200">
+                            <tr>
+                                <td colspan="2" class="px-3 py-2 text-right">รวมสุทธิ (ตามตารางด้านล่าง)</td>
+                                <td class="px-3 py-2 text-center text-rose-700">{{ number_format($rows->count()) }}</td>
+                                <td class="px-3 py-2 text-center text-sky-700">{{ number_format($rows->sum('teams')) }}</td>
+                                <td class="px-3 py-2 text-center text-violet-700">{{ number_format($rows->sum('students')) }}</td>
+                                <td class="px-3 py-2 text-center text-emerald-700">{{ number_format($rows->sum('teachers')) }}</td>
+                                <td class="px-3 py-2 text-center text-amber-700">{{ number_format($rows->sum('judges')) }} <span class="text-[11px] font-normal text-slate-500">({{ number_format($rows->sum('judges_est')) }})</span></td>
+                            </tr>
+                        </tfoot>
+                    @endif
+                </table>
+            </div>
+        </div>
+    @endif
 
     <div class="no-print mb-3 flex items-center gap-3">
         <input type="search" id="tbl-search" placeholder="ค้นหา (ชื่อ โรงเรียน รายการ ฯลฯ)..." autocomplete="off" class="w-full max-w-md rounded-xl border border-slate-300 px-3 py-2 text-sm">
@@ -120,7 +229,12 @@
                             @if($col['kind'] === 'list')
                                 <td class="pr-names">@foreach((array) $v as $n)<div>{{ $n }}</div>@endforeach</td>
                             @elseif($col['kind'] === 'num')
-                                <td class="text-center">{{ $v ?? '-' }}</td>
+                                <td class="text-center">
+                                    {{ $v ?? '-' }}
+                                    @if($type === 'activities' && $col['key'] === 'teams' && !empty($filters['school']) && ($row['total_teams'] ?? 0) !== ($row['teams'] ?? 0))
+                                        <div class="text-[11px] text-slate-400 whitespace-nowrap">ทั้งรายการ {{ number_format($row['total_teams']) }} ทีม</div>
+                                    @endif
+                                </td>
                             @elseif($type === 'activities' && $col['key'] === 'activity')
                                 <td>{{ $v }} <span class="grp-tag ml-1 text-[11px] font-bold text-sky-700"></span>
                                     <div class="mt-1 flex flex-wrap gap-3 text-xs font-bold text-slate-600">
@@ -205,7 +319,9 @@
 @endif
 <script>
 (function(){var i=document.getElementById('tbl-search'),c=document.getElementById('tbl-search-count');if(!i)return;var rs=document.querySelectorAll('.pr-table:last-of-type tbody tr');
-i.addEventListener('input',function(){var q=i.value.trim().toLowerCase(),n=0;rs.forEach(function(tr){var ok=!q||tr.textContent.toLowerCase().indexOf(q)>-1;tr.style.display=ok?'':'none';if(ok)n++;});c.textContent=q?('พบ '+n+' แถว'):'';});
+var dA=document.getElementById('dash-activities'),dTm=document.getElementById('dash-teams'),dS=document.getElementById('dash-students'),dTe=document.getElementById('dash-teachers'),dJ=document.getElementById('dash-judges'),dJe=document.getElementById('dash-judges-est');
+function fmt(n){return Number(n||0).toLocaleString('th-TH');}
+i.addEventListener('input',function(){var q=i.value.trim().toLowerCase(),n=0,a=0,tm=0,s=0,te=0,j=0,je=0;rs.forEach(function(tr){var ok=!q||tr.textContent.toLowerCase().indexOf(q)>-1;tr.style.display=ok?'':'none';if(ok){n++;if(tr.dataset.aid){a++;tm+=+tr.dataset.teams;s+=+tr.dataset.students;te+=+tr.dataset.teachers;j+=+tr.dataset.judges;je+=+tr.dataset.judgesEst;}}});c.textContent=q?('พบ '+n+' แถว'):'';if(dA){dA.textContent=fmt(a);dTm.textContent=fmt(tm);dS.textContent=fmt(s);dTe.textContent=fmt(te);dJ.textContent=fmt(j);if(dJe)dJe.textContent=fmt(je);}});
 i.addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault();});})();
 </script>
 @endsection

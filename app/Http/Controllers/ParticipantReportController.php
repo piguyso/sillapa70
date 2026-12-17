@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Activities;
 use App\Classes;
+use App\School;
 use App\Schoolgroup;
 use App\Services\ParticipantReportService as Report;
 use App\Subjectgroup;
@@ -67,6 +68,7 @@ class ParticipantReportController extends Controller
             'class' => $request->integer('class') ?: null,
             'activity' => $request->integer('activity') ?: null,
             'schoolgroup' => $request->integer('schoolgroup') ?: null,
+            'school' => $request->integer('school') ?: null,
             'top3' => $request->boolean('top3'),
             'teams' => in_array(Report::normalizeTeamFilter($request->input('teams')), array_keys(Report::teamFilters($level)), true) ? Report::normalizeTeamFilter($request->input('teams')) : '',
         ];
@@ -88,6 +90,12 @@ class ParticipantReportController extends Controller
             ->orderBy('activity_subject')->orderBy('id')->get(['id', 'activity_name', 'activity_subject']);
         $base = $level === Report::LEVEL_NETWORK ? 'area/report/%s/'.$networkId : 'report/%s';
 
+        $schools = School::participating()
+            ->when($filters['schoolgroup'], fn ($q, $sg) => $q->inNetwork((int) $sg))
+            ->orderBy('school_name')
+            ->get(['id', 'school_name']);
+        $rows = $report->rows($type, $level, $filters);
+
         return view('report.table', [
             'type' => $type,
             'types' => Report::TYPES,
@@ -96,15 +104,17 @@ class ParticipantReportController extends Controller
             'filters' => $filters,
             'filterSummary' => $report->filterSummary($filters, $type, $level),
             'columns' => $report->columns($type, $level),
-            'rows' => $report->rows($type, $level, $filters),
+            'rows' => $rows,
+            'schoolSummaries' => $type === 'activities' ? $report->schoolSummaries($level, $filters, $rows, $schools) : collect(),
             'subjects' => Subjectgroup::orderBy('id')->get(),
             'classes' => Classes::orderBy('id')->get(),
             'activities' => $activities,
+            'schools' => $schools,
             'schoolgroups' => $level === Report::LEVEL_DISTRICT ? Schoolgroup::orderBy('id')->get() : collect(),
             'networkName' => $level === Report::LEVEL_NETWORK ? (Schoolgroup::find($networkId)->schoolgroup_name ?? '') : '',
             'tabUrls' => collect(Report::TYPES)->map(fn ($t, $k) => url(sprintf($base, $k)))->all(),
             'exportUrl' => url(sprintf($base, $type).'/export')
-                .'?'.http_build_query($request->only(['subject', 'class', 'activity', 'schoolgroup', 'top3', 'teams'])),
+                .'?'.http_build_query($request->only(['subject', 'class', 'activity', 'schoolgroup', 'school', 'top3', 'teams'])),
         ]);
     }
 

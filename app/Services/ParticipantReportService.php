@@ -79,6 +79,9 @@ class ParticipantReportService
         if ($level === self::LEVEL_DISTRICT && ! empty($filters['schoolgroup'])) {
             $out[] = 'เครือข่าย: '.(\App\Schoolgroup::find($filters['schoolgroup'])->schoolgroup_name ?? $filters['schoolgroup']);
         }
+        if (! empty($filters['school'])) {
+            $out[] = 'โรงเรียน: '.(\App\School::find($filters['school'])->school_name ?? $filters['school']);
+        }
         if ($type === 'participants' && ! empty($filters['top3'])) {
             $out[] = self::topLabel($level);
         }
@@ -125,13 +128,20 @@ class ParticipantReportService
      */
     public function rows(string $type, string $level, array $filters): Collection
     {
-        $teams = $this->teams($type, $level, $filters);
-
         if ($type === 'activities') {
+            $allTeams = ! empty($filters['school'])
+                ? $this->teams($type, $level, array_merge($filters, ['school' => null]))
+                : $this->teams($type, $level, $filters);
+            $teams = ! empty($filters['school'])
+                ? $allTeams->where('school', (int) $filters['school'])->values()
+                : $allTeams;
+
+            $totalCounts = $allTeams->groupBy('school_activity')->map->count();
             $counts = $teams->groupBy('school_activity')->map->count();
             $schoolNames = $teams->groupBy('school_activity')->map(fn ($g) => $g->map(fn ($t) => $t->getschoolname->school_name ?? '-')->sort()->values()->all());
             $mode = (string) ($filters['teams'] ?? '');
             $n = self::topN($level);
+            $hasSchool = ! empty($filters['school']);
             $people = $teams->groupBy('school_activity')->map(fn ($g) => $g->flatMap(fn ($t) => $t->getstudentname ?? [])->countBy(fn ($p) => (int) $p->type === 1 ? 'teacher' : 'student'));
             $judgeQuery = $level === self::LEVEL_NETWORK
                 ? \App\Jows_areas::query()->where('jow_area', (int) ($filters['schoolgroup'] ?? 0))
@@ -149,6 +159,7 @@ class ParticipantReportService
                     'activity' => $activity->activity_name ?? '-',
                     'class' => $activity->getclass?->class_name ?? '-',
                     'teams' => (int) ($counts[$activity->id] ?? 0),
+                    'total_teams' => (int) ($totalCounts[$activity->id] ?? 0),
                     'students' => (int) ($people[$activity->id]['student'] ?? 0),
                     'teachers' => (int) ($people[$activity->id]['teacher'] ?? 0),
                     'judges_est' => ((int) ($counts[$activity->id] ?? 0)) > 0 ? self::JUDGES_PER_ACTIVITY : 0,
@@ -157,21 +168,86 @@ class ParticipantReportService
                     'activity_id' => (int) $activity->id,
                     '_sort' => sprintf('%08d-%08d', $activity->activity_subject ?? 0, $activity->id),
                 ])
-                ->filter(fn ($r) => match ($mode) {
-                    'none' => $r['teams'] === 0,
-                    'lt' => $r['teams'] >= 1 && $r['teams'] < $n,
-                    'eq' => $r['teams'] === $n,
-                    'gt' => $r['teams'] > $n,
-                    default => $r['teams'] > 0,
+                ->filter(function ($r) use ($mode, $n, $hasSchool) {
+                    $total = $r['total_teams'];
+                    $matchActivity = match ($mode) {
+                        'none' => $total === 0,
+                        'lt' => $total >= 1 && $total < $n,
+                        'eq' => $total === $n,
+                        'gt' => $total > $n,
+                        default => $total > 0,
+                    };
+                    if (! $matchActivity) {
+                        return false;
+                    }
+
+                    return $hasSchool && $mode !== 'none' ? $r['teams'] > 0 : true;
                 })
                 ->sortBy('_sort')->values();
         }
+
+        $teams = $this->teams($type, $level, $filters);
 
         return $teams
             ->sortBy(fn ($t) => sprintf('%08d-%08d-%08d-%s', $t->getactivityname->activity_subject ?? 0, $t->school_activity,
                 $type === 'participants' ? $this->sortRank($t) : 0, $t->getschoolname->school_name ?? ''))
             ->values()
             ->map(fn ($t) => $type === 'participants' ? $this->participantRow($t, $level) : $this->schoolRow($t));
+    }
+
+    /**
+     * สรุปจำนวนรายการ/ทีม/นักเรียน/ครู/กรรมการ แยกตามโรงเรียน สำหรับหน้ารายงานรายการแข่งขัน
+     * - ไม่เลือกโรงเรียน: แสดงทุกรายชื่อโรงเรียนในขอบเขต (ระดับเครือข่ายแสดงครบทุกโรงเรียนที่เข้าร่วม)
+     * - เลือกโรงเรียน: แสดงเฉพาะโรงเรียนที่เลือกเท่านั้น
+     */
+    public function schoolSummaries(string $level, array $filters, Collection $activityRows, Collection $schools): Collection
+    {
+        $activityMap = $activityRows->keyBy('activity_id');
+        $teamsBySchool = $activityMap->isEmpty()
+            ? collect()
+            : $this->teams('activities', $level, $filters)
+                ->filter(fn ($t) => $activityMap->has((int) $t->school_activity))
+                ->groupBy(fn ($t) => (int) $t->school);
+
+        $schoolMap = [];
+        if (! empty($filters['school'])) {
+            $sid = (int) $filters['school'];
+            $found = $schools->firstWhere('id', $sid);
+            $schoolMap[$sid] = $found->school_name
+                ?? (\App\School::find($sid)->school_name ?? 'โรงเรียน #'.$sid);
+        } else {
+            if ($level === self::LEVEL_NETWORK || ! empty($filters['schoolgroup'])) {
+                foreach ($schools as $sc) {
+                    $schoolMap[(int) $sc->id] = $sc->school_name;
+                }
+            }
+            foreach ($teamsBySchool as $sid => $group) {
+                if (! isset($schoolMap[(int) $sid])) {
+                    $schoolMap[(int) $sid] = $group->first()?->getschoolname?->school_name ?? ('โรงเรียน #'.$sid);
+                }
+            }
+        }
+
+        return collect($schoolMap)->map(function (string $schoolName, int $schoolId) use ($teamsBySchool, $activityMap) {
+            $schoolTeams = $teamsBySchool->get($schoolId, collect());
+            $activityIds = $schoolTeams->pluck('school_activity')->map(fn ($id) => (int) $id)->unique();
+            $people = $schoolTeams->flatMap(fn ($t) => $t->getstudentname ?? []);
+
+            return [
+                'school_id' => $schoolId,
+                'school_name' => $schoolName,
+                'activities' => $activityIds->count(),
+                'teams' => $schoolTeams->count(),
+                'students' => $people->where('type', 0)->count(),
+                'teachers' => $people->where('type', 1)->count(),
+                'judges' => $activityIds->sum(fn ($aid) => (int) ($activityMap[$aid]['judges'] ?? 0)),
+                'judges_est' => $activityIds->count() * self::JUDGES_PER_ACTIVITY,
+            ];
+        })->sortBy([
+            ['teams', 'desc'],
+            ['students', 'desc'],
+            ['school_name', 'asc'],
+        ])->values();
     }
 
     private function teams(string $type, string $level, array $filters): Collection
@@ -193,6 +269,9 @@ class ParticipantReportService
 
         if (! empty($filters['schoolgroup'])) {
             $query->where('school_schoolgroup', (int) $filters['schoolgroup']);
+        }
+        if (! empty($filters['school'])) {
+            $query->where('school', (int) $filters['school']);
         }
         if (! empty($filters['activity'])) {
             $query->where('school_activity', (int) $filters['activity']);
