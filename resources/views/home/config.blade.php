@@ -377,6 +377,9 @@
                             <a href="{{ event_url('printtest', $currentEvent->event_number) }}" target="_blank" class="ui-btn ui-btn-secondary text-xs">
                                 <i class="ri-eye-line"></i> ดูตัวอย่างจริง (ทั่วไป)
                             </a>
+                            <a href="https://www.canva.com/design/DAGe9nyQhgg/bmcJSUUxPOwYJ1tyd72Fsw/edit" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs">
+                                <i class="ri-palette-line"></i> Canva Template
+                            </a>
                         </div>
                     </div>
 
@@ -480,6 +483,9 @@
                         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
                             <a href="{{ event_url('printtest?type=judge', $currentEvent->event_number) }}" target="_blank" class="ui-btn ui-btn-secondary text-xs">
                                 <i class="ri-eye-line"></i> ดูตัวอย่างจริง (กรรมการตัดสิน)
+                            </a>
+                            <a href="https://www.canva.com/design/DAGe9nyQhgg/bmcJSUUxPOwYJ1tyd72Fsw/edit" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs">
+                                <i class="ri-palette-line"></i> Canva Template
                             </a>
                         </div>
                     </div>
@@ -769,12 +775,15 @@
                 </div>
 
                 <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <a id="area_modal_preview_general" href="#" target="_blank" class="ui-btn ui-btn-secondary text-xs">
                             <i class="ri-eye-line"></i> ตัวอย่างทั่วไป
                         </a>
                         <a id="area_modal_preview_judge" href="#" target="_blank" class="ui-btn ui-btn-secondary text-xs">
                             <i class="ri-award-line"></i> ตัวอย่างกรรมการ
+                        </a>
+                        <a href="https://www.canva.com/design/DAGe9nyQhgg/bmcJSUUxPOwYJ1tyd72Fsw/edit" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs">
+                            <i class="ri-palette-line"></i> Canva Template
                         </a>
                     </div>
                     <div class="flex items-center gap-2">
